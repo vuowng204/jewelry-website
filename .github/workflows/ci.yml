@@ -1,0 +1,53 @@
+name: CI Laravel
+on: 
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout ma nguon
+        uses: actions/checkout@v4
+
+      - name: Cai PHP php 
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          extensions: mbstring, intl, gd, zip, pdo_sqlite, bcmath, fileinfo
+
+      - name: Tao file .env
+        run: cp .env.example .env
+    
+      - name: Cache thu vien Composer
+        uses: actions/cache@v4
+        with:
+          path: vendor
+          key: composer-${{ hashFiles('composer.lock') }} 
+        
+      - name: Cai dat thu vien PHP
+        run: composer install --prefer-dist --no-interaction     
+       
+      - name: Tao APP_KEY
+        run: php artisan key:generate
+
+      - name: Cai dat Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Cai dat thu vien JS
+        run: npm ci
+
+      - name: Build giao dien
+        run: npm run build
+
+      - name: Chay kiem thu
+        run: php artisan test
