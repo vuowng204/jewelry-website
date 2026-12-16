@@ -3,6 +3,7 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Enums\UserRole;
 use Database\Factories\UserFactory;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Panel;
@@ -14,7 +15,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-#[Fillable(['name', 'email', 'password', 'is_admin'])]
+#[Fillable(['name', 'email', 'password', 'roles'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable implements FilamentUser
 {
@@ -31,7 +32,7 @@ class User extends Authenticatable implements FilamentUser
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
-            'is_admin' => 'boolean',
+            'roles' => UserRole::class,
         ];
     }
 
@@ -45,8 +46,36 @@ class User extends Authenticatable implements FilamentUser
         return $this->hasMany(Order::class);
     }
 
+    public function isAdmin(): bool
+    {
+        return $this->roles === UserRole::Admin;
+    }
+
+    public function isStaff(): bool
+    {
+        return $this->roles === UserRole::Staff;
+    }
+
+    public function isUser(): bool
+    {
+        return $this->roles === UserRole::User;
+    }
+
+    public function hasRole(UserRole|string ...$roles): bool
+    {
+        foreach ($roles as $role) {
+            $value = $role instanceof UserRole ? $role->value : $role;
+
+            if ($this->roles?->value === $value) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     public function canAccessPanel(Panel $panel): bool
     {
-        return $this->is_admin === true;
+        return $this->hasRole(UserRole::Admin, UserRole::Staff);
     }
 }

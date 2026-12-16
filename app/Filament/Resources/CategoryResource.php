@@ -18,7 +18,7 @@ class CategoryResource extends Resource
 
     protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
     protected static ?string $navigationGroup = 'Quản lý Danh mục';
-    protected static ?string $modelLabel = 'Danh mục'; // Tùy chọn: Đổi tên hiển thị
+    protected static ?string $modelLabel = 'Categories'; // Tùy chọn: Đổi tên hiển thị
 
     public static function form(Form $form): Form
     {
@@ -35,16 +35,6 @@ class CategoryResource extends Resource
             Forms\Components\TextInput::make('slug')
                 ->required()
                 ->unique(ignoreRecord: true),
-
-            // Danh mục cha (Phân cấp)
-            Forms\Components\Select::make('parent_id')
-                ->label('Danh mục cha')
-                ->relationship('parent', 'name')
-                ->searchable()
-                ->preload()
-                ->placeholder('Để trống nếu là danh mục gốc')
-                // Loại bỏ chính nó khỏi danh sách chọn để tránh lỗi tự làm cha của chính mình
-                ->disableOptionWhen(fn ($value, $record) => $record && $value == $record->id),
 
             Forms\Components\Textarea::make('description')
                 ->label('Mô tả')
@@ -75,10 +65,6 @@ class CategoryResource extends Resource
                     ->searchable()
                     ->sortable(),
 
-                Tables\Columns\TextColumn::make('parent.name')
-                    ->label('Danh mục cha')
-                    ->placeholder('Không có (Gốc)')
-                    ->sortable(),
 
                 Tables\Columns\TextColumn::make('slug')->searchable()->toggleable(isToggledHiddenByDefault: true),
                 
