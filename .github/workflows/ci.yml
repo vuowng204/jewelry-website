@@ -19,6 +19,7 @@ jobs:
         with:
           php-version: "8.5"
           extensions: mbstring, intl, gd, zip, pdo_sqlite, bcmath, fileinfo
+          coverage: pcov
 
       - name: Tao file .env
         run: cp .env.example .env
@@ -47,5 +48,13 @@ jobs:
       - name: Build giao dien
         run: npm run build
 
-      - name: Chay kiem thu
-        run: php artisan test
+      - name: Chay kiem thu va do coverage
+        run: php vendor/phpunit/phpunit/phpunit --coverage-text --coverage-html=coverage/html --coverage-clover=coverage/clover.xml
+
+      - name: Luu bao cao coverage
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: coverage/
+          if-no-files-found: ignore

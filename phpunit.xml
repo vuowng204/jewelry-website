@@ -12,10 +12,16 @@
             <directory>tests/Feature</directory>
         </testsuite>
     </testsuites>
+    <!-- Code coverage: needs a driver (PCOV or Xdebug). See tests/README.md and `composer test:coverage`.
+         The Filament admin panel is deliberately left out of the report. -->
     <source>
         <include>
             <directory>app</directory>
         </include>
+        <exclude>
+            <directory>app/Filament</directory>
+            <directory>app/Providers/Filament</directory>
+        </exclude>
     </source>
     <php>
         <env name="APP_ENV" value="testing"/>
