@@ -173,7 +173,7 @@ class OrderResource extends Resource
                     ])
                     ->action(function (Order $record, array $data) {
                         $newStatus = OrderStatus::from($data['status']);
-                        $updates = ['status' => $newStatus];
+                        $updates = ['status' => $newStatus->value];
 
                         // Ghi mốc thời gian tương ứng
                         match ($newStatus) {
