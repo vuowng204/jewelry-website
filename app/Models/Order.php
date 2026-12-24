@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Notifications\OrderConfirmed;
 use Database\Factories\OrderFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -33,6 +34,15 @@ class Order extends Model
         'completed_at' => 'datetime',
         'cancelled_at' => 'datetime',
     ];
+
+    protected static function booted(): void
+    {
+        static::updated(function (Order $order): void {
+            if($order->wasChanged('status') && $order->status === 'confirmed') {
+                $order->user?->notify(new OrderConfirmed($order));
+            }
+        });
+    }
 
     public function user()
     {
