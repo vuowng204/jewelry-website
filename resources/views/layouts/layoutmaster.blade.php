@@ -14,5 +14,6 @@
     </main>
 
     @include('partials.footer')
+    @include('partials.chat')
 </body>
 </html>
