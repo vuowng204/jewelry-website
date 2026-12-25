@@ -148,7 +148,6 @@
                             </div>
                         @endif
 
-                        {{-- Nút này giữ lại danh mục, nên chỉ hiện khi có giá, chất liệu hoặc từ khóa để xóa. --}}
                         @if ($selectedPrices !== [] || $selectedMaterials !== [] || $search !== '')
                             <a
                                 href="{{ route('products.index', array_filter(['category' => $categorySlug])) }}"
@@ -261,11 +260,8 @@
                         @endforeach
                     </div>
 
-                    {{-- [PHÂN TRANG 6] Hiện hai nút trước/sau. Nếu chỉ có 1 trang thì ẩn cả khối này. --}}
-                    {{-- click.prevent ở hai nút: không tải lại cả trang, mà đưa link cho loadUrl() ở cuối file. --}}
                     @if ($products->hasPages())
                         <nav aria-label="Phân trang" class="mt-10 flex items-center justify-between border-t border-[#e8e3db] pt-6 text-sm">
-                            {{-- Đang ở trang 1 thì khóa nút. Ngược lại tạo link có page giảm 1. --}}
                             @if ($products->onFirstPage())
                                 <span class="inline-flex cursor-not-allowed items-center border border-[#e8e3db] bg-[#f7f5f1] px-4 py-2 text-[#a8a196]">
                                     &laquo; Trang trước
@@ -281,7 +277,6 @@
                                 </a>
                             @endif
 
-                            {{-- Còn trang sau (DB trả về sản phẩm dư thứ 9) thì tạo link có page tăng 1. Trang cuối thì khóa nút. --}}
                             @if ($products->hasMorePages())
                                 <a
                                     href="{{ $products->nextPageUrl() }}"
@@ -308,7 +303,6 @@
             return {
                 openDropdown: null,
                 latestUrl: null,
-                // Form lọc không gửi page, nên đổi bộ lọc hoặc sắp xếp sẽ quay về trang 1.
                 updateFilters() {
                     const form = document.getElementById('filter-form');
                     const formData = new FormData(form);
@@ -316,44 +310,34 @@
                     const url = `${form.action}?${params.toString()}`;
                     this.loadUrl(url);
                 },
-                // [PHÂN TRANG 7] Nút phân trang, danh mục và bộ lọc đều dùng hàm này:
-                // lấy trang mới từ server rồi thay vào trang hiện tại.
                 async loadUrl(url) {
                     this.latestUrl = url;
                     try {
-                        // Server chạy lại từ [PHÂN TRANG 1] với page mới và trả về HTML của cả trang.
                         const res = await fetch(url, {
                             headers: { 'X-Requested-With': 'XMLHttpRequest' }
                         });
                         if (!res.ok) throw new Error('Network error');
                         const html = await res.text();
 
-                        // Người dùng đã bấm tiếp chỗ khác thì bỏ qua kết quả cũ này.
                         if (url !== this.latestUrl) return;
 
                         const doc = new DOMParser().parseFromString(html, 'text/html');
                         const focusedId = document.activeElement?.id;
 
-                        // Thay tiêu đề, danh mục, bộ lọc và danh sách sản phẩm (gồm cả hai nút trước/sau).
                         for (const id of ['page-heading-wrapper', 'category-nav-bar', 'filter-form', 'catalog-products-area']) {
                             document.getElementById(id).innerHTML = doc.getElementById(id).innerHTML;
                         }
 
-                        // Đổi URL sang page mới, nên F5 hoặc gửi link vẫn đúng trang.
                         window.history.pushState({}, '', url);
 
-                        // Bộ lọc vừa được thay mới, nên đưa focus về lại ô đang chọn cho người dùng bàn phím.
-                        // Phải chờ $nextTick() để Alpine hiện lại dropdown trước, ô đang ẩn thì không focus được.
                         await this.$nextTick();
                         if (focusedId) document.getElementById(focusedId)?.focus({ preventScroll: true });
                     } catch (e) {
-                        // Tải lỗi thì chuyển trang theo cách thông thường.
                         if (url === this.latestUrl) window.location.href = url;
                     }
                 }
             };
         }
-        // Bấm Back/Forward: URL đã đổi về page cũ nhưng nội dung thì chưa, nên phải tải lại trang.
         window.addEventListener('popstate', () => window.location.reload());
     </script>
 @endsection
