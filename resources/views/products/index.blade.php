@@ -7,7 +7,7 @@
         <div class="mx-auto max-w-7xl px-5 lg:px-8">
             <!-- Tiêu đề trang -->
             <div class="mb-4" id="page-heading-wrapper">
-                <h1 class="font-storefront-heading text-3xl font-normal tracking-tight text-[#1f1d1a] sm:text-4xl" id="page-title">
+                <h1 class="font-storefront-heading text-3xl font-normal tracking-tight text-[#1f1d1a] sm:text-4xl">
                     {{ $activeCategory ? $activeCategory->name : 'Tất cả sản phẩm' }}
                 </h1>
             </div>
@@ -18,8 +18,8 @@
                     Danh mục:
                 </span>
                 <a
-                    href="{{ route('products.index', array_filter(['price' => $selectedPrices, 'material' => $selectedMaterials, 'sort' => $sort !== 'default' ? $sort : null, 'q' => $search !== '' ? $search : null])) }}"
-                    @click.prevent="selectCategory($el.href)"
+                    href="{{ route('products.index', array_filter(['price' => $selectedPrices, 'material' => $selectedMaterials, 'sort' => $sort !== 'default' ? $sort : null, 'q' => $search])) }}"
+                    @click.prevent="loadUrl($el.href)"
                     class="py-1 font-medium transition-colors {{ $categorySlug === '' ? 'text-[#1f1d1a] underline decoration-[#b89762] underline-offset-8' : 'text-[#756e65] hover:text-[#1f1d1a]' }}"
                     @if ($categorySlug === '') aria-current="page" @endif
                 >
@@ -27,11 +27,11 @@
                 </a>
                 @foreach ($categories as $category)
                     @php
-                        $isCurrentCategory = $activeCategory !== null && $activeCategory->id === $category->id;
+                        $isCurrentCategory = $activeCategory?->id === $category->id;
                     @endphp
                     <a
-                        href="{{ route('products.index', array_filter(['category' => $category->slug, 'price' => $selectedPrices, 'material' => $selectedMaterials, 'sort' => $sort !== 'default' ? $sort : null, 'q' => $search !== '' ? $search : null])) }}"
-                        @click.prevent="selectCategory($el.href)"
+                        href="{{ route('products.index', array_filter(['category' => $category->slug, 'price' => $selectedPrices, 'material' => $selectedMaterials, 'sort' => $sort !== 'default' ? $sort : null, 'q' => $search])) }}"
+                        @click.prevent="loadUrl($el.href)"
                         class="py-1 font-medium transition-colors {{ $isCurrentCategory ? 'text-[#1f1d1a] underline decoration-[#b89762] underline-offset-8' : 'text-[#756e65] hover:text-[#1f1d1a]' }}"
                         @if ($isCurrentCategory) aria-current="page" @endif
                     >
@@ -48,7 +48,7 @@
                 @click.outside="openDropdown = null"
                 class="mb-8"
             >
-                <input type="hidden" name="category" id="filter-category-hidden" value="{{ $categorySlug }}">
+                <input type="hidden" name="category" value="{{ $categorySlug }}">
                 @if ($search !== '')
                     <input type="hidden" name="q" value="{{ $search }}">
                 @endif
@@ -90,6 +90,7 @@
                                             <input
                                                 type="checkbox"
                                                 name="price[]"
+                                                id="price-{{ $rangeKey }}"
                                                 value="{{ $rangeKey }}"
                                                 @checked(in_array($rangeKey, $selectedPrices, true))
                                                 @change="updateFilters()"
@@ -133,6 +134,7 @@
                                                 <input
                                                     type="checkbox"
                                                     name="material[]"
+                                                    id="material-{{ $loop->index }}"
                                                     value="{{ $material }}"
                                                     @checked(in_array($material, $selectedMaterials, true))
                                                     @change="updateFilters()"
@@ -146,17 +148,16 @@
                             </div>
                         @endif
 
-                        <div id="clear-filter-wrapper">
-                            @if ($hasActiveFilters)
-                                <a
-                                    href="{{ route('products.index', array_filter(['category' => $categorySlug !== '' ? $categorySlug : null])) }}"
-                                    @click.prevent="selectCategory($el.href)"
-                                    class="text-xs text-[#9e7d47] underline underline-offset-4 transition hover:text-[#1f1d1a]"
-                                >
-                                    Xóa tất cả bộ lọc
-                                </a>
-                            @endif
-                        </div>
+                        {{-- Nút này giữ lại danh mục, nên chỉ hiện khi có giá, chất liệu hoặc từ khóa để xóa. --}}
+                        @if ($selectedPrices !== [] || $selectedMaterials !== [] || $search !== '')
+                            <a
+                                href="{{ route('products.index', array_filter(['category' => $categorySlug])) }}"
+                                @click.prevent="loadUrl($el.href)"
+                                class="text-xs text-[#9e7d47] underline underline-offset-4 transition hover:text-[#1f1d1a]"
+                            >
+                                Xóa tất cả bộ lọc
+                            </a>
+                        @endif
                     </div>
 
                     <!-- Bên phải: Sắp xếp -->
@@ -193,7 +194,7 @@
                         @if ($hasActiveFilters)
                             <a
                                 href="{{ route('products.index') }}"
-                                @click.prevent="selectCategory($el.href)"
+                                @click.prevent="loadUrl($el.href)"
                                 class="mt-6 inline-flex items-center bg-[#23201d] px-6 py-3 text-xs uppercase tracking-[0.14em] text-[#faf9f7] transition hover:bg-[#b89762]"
                             >
                                 Xem tất cả sản phẩm
@@ -225,14 +226,12 @@
                                 </a>
 
                                 <div class="flex flex-1 flex-col gap-1.5 pt-3">
-                                    @if ($product->category)
-                                        <p class="text-[10px] uppercase tracking-[0.14em] text-[#8a8278]">
-                                            {{ $product->category->name }}
-                                            @if ($product->material)
-                                                · {{ $product->material }}
-                                            @endif
-                                        </p>
-                                    @endif
+                                    <p class="text-[10px] uppercase tracking-[0.14em] text-[#8a8278]">
+                                        {{ $product->category->name }}
+                                        @if ($product->material)
+                                            · {{ $product->material }}
+                                        @endif
+                                    </p>
 
                                     <h2 class="line-clamp-2 font-storefront-heading text-sm font-normal leading-snug text-[#1f1d1a] sm:text-base">
                                         <a
@@ -262,8 +261,11 @@
                         @endforeach
                     </div>
 
+                    {{-- [PHÂN TRANG 6] Hiện hai nút trước/sau. Nếu chỉ có 1 trang thì ẩn cả khối này. --}}
+                    {{-- click.prevent ở hai nút: không tải lại cả trang, mà đưa link cho loadUrl() ở cuối file. --}}
                     @if ($products->hasPages())
-                        <nav role="navigation" aria-label="Phân trang" class="mt-10 flex items-center justify-between border-t border-[#e8e3db] pt-6 text-sm">
+                        <nav aria-label="Phân trang" class="mt-10 flex items-center justify-between border-t border-[#e8e3db] pt-6 text-sm">
+                            {{-- Đang ở trang 1 thì khóa nút. Ngược lại tạo link có page giảm 1. --}}
                             @if ($products->onFirstPage())
                                 <span class="inline-flex cursor-not-allowed items-center border border-[#e8e3db] bg-[#f7f5f1] px-4 py-2 text-[#a8a196]">
                                     &laquo; Trang trước
@@ -271,7 +273,7 @@
                             @else
                                 <a
                                     href="{{ $products->previousPageUrl() }}"
-                                    @click.prevent="selectCategory($el.href)"
+                                    @click.prevent="loadUrl($el.href)"
                                     rel="prev"
                                     class="inline-flex items-center border border-[#ddd7cd] bg-white px-4 py-2 text-[#1f1d1a] transition hover:bg-[#23201d] hover:text-[#faf9f7]"
                                 >
@@ -279,10 +281,11 @@
                                 </a>
                             @endif
 
+                            {{-- Còn trang sau (DB trả về sản phẩm dư thứ 9) thì tạo link có page tăng 1. Trang cuối thì khóa nút. --}}
                             @if ($products->hasMorePages())
                                 <a
                                     href="{{ $products->nextPageUrl() }}"
-                                    @click.prevent="selectCategory($el.href)"
+                                    @click.prevent="loadUrl($el.href)"
                                     rel="next"
                                     class="inline-flex items-center border border-[#ddd7cd] bg-white px-4 py-2 text-[#1f1d1a] transition hover:bg-[#23201d] hover:text-[#faf9f7]"
                                 >
@@ -304,7 +307,8 @@
         function catalogApp() {
             return {
                 openDropdown: null,
-                loading: false,
+                latestUrl: null,
+                // Form lọc không gửi page, nên đổi bộ lọc hoặc sắp xếp sẽ quay về trang 1.
                 updateFilters() {
                     const form = document.getElementById('filter-form');
                     const formData = new FormData(form);
@@ -312,64 +316,44 @@
                     const url = `${form.action}?${params.toString()}`;
                     this.loadUrl(url);
                 },
-                selectCategory(url) {
-                    this.loadUrl(url);
-                },
+                // [PHÂN TRANG 7] Nút phân trang, danh mục và bộ lọc đều dùng hàm này:
+                // lấy trang mới từ server rồi thay vào trang hiện tại.
                 async loadUrl(url) {
-                    this.loading = true;
+                    this.latestUrl = url;
                     try {
+                        // Server chạy lại từ [PHÂN TRANG 1] với page mới và trả về HTML của cả trang.
                         const res = await fetch(url, {
                             headers: { 'X-Requested-With': 'XMLHttpRequest' }
                         });
                         if (!res.ok) throw new Error('Network error');
                         const html = await res.text();
-                        const parser = new DOMParser();
-                        const doc = parser.parseFromString(html, 'text/html');
 
-                        // Update product list
-                        const newProducts = doc.getElementById('catalog-products-area');
-                        const currentProducts = document.getElementById('catalog-products-area');
-                        if (newProducts && currentProducts) {
-                            currentProducts.innerHTML = newProducts.innerHTML;
+                        // Người dùng đã bấm tiếp chỗ khác thì bỏ qua kết quả cũ này.
+                        if (url !== this.latestUrl) return;
+
+                        const doc = new DOMParser().parseFromString(html, 'text/html');
+                        const focusedId = document.activeElement?.id;
+
+                        // Thay tiêu đề, danh mục, bộ lọc và danh sách sản phẩm (gồm cả hai nút trước/sau).
+                        for (const id of ['page-heading-wrapper', 'category-nav-bar', 'filter-form', 'catalog-products-area']) {
+                            document.getElementById(id).innerHTML = doc.getElementById(id).innerHTML;
                         }
 
-                        // Update category nav
-                        const newCatNav = doc.getElementById('category-nav-bar');
-                        const currentCatNav = document.getElementById('category-nav-bar');
-                        if (newCatNav && currentCatNav) {
-                            currentCatNav.innerHTML = newCatNav.innerHTML;
-                        }
-
-                        // Update page heading
-                        const newHeading = doc.getElementById('page-heading-wrapper');
-                        const currentHeading = document.getElementById('page-heading-wrapper');
-                        if (newHeading && currentHeading) {
-                            currentHeading.innerHTML = newHeading.innerHTML;
-                        }
-
-                        // Update category input in form
-                        const newCatInput = doc.getElementById('filter-category-hidden');
-                        const currentCatInput = document.getElementById('filter-category-hidden');
-                        if (newCatInput && currentCatInput) {
-                            currentCatInput.value = newCatInput.value;
-                        }
-
-                        // Update clear filters link
-                        const newClear = doc.getElementById('clear-filter-wrapper');
-                        const currentClear = document.getElementById('clear-filter-wrapper');
-                        if (newClear && currentClear) {
-                            currentClear.innerHTML = newClear.innerHTML;
-                        }
-
+                        // Đổi URL sang page mới, nên F5 hoặc gửi link vẫn đúng trang.
                         window.history.pushState({}, '', url);
+
+                        // Bộ lọc vừa được thay mới, nên đưa focus về lại ô đang chọn cho người dùng bàn phím.
+                        // Phải chờ $nextTick() để Alpine hiện lại dropdown trước, ô đang ẩn thì không focus được.
+                        await this.$nextTick();
+                        if (focusedId) document.getElementById(focusedId)?.focus({ preventScroll: true });
                     } catch (e) {
-                        window.location.href = url;
-                    } finally {
-                        this.loading = false;
+                        // Tải lỗi thì chuyển trang theo cách thông thường.
+                        if (url === this.latestUrl) window.location.href = url;
                     }
                 }
             };
         }
+        // Bấm Back/Forward: URL đã đổi về page cũ nhưng nội dung thì chưa, nên phải tải lại trang.
         window.addEventListener('popstate', () => window.location.reload());
     </script>
 @endsection
