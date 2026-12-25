@@ -24,13 +24,14 @@ class ProductService
         'price_desc' => 'Giá: Cao đến thấp',
     ];
 
-    private const EFFECTIVE_PRICE_SQL = 'CASE WHEN sale_price IS NOT NULL AND sale_price > 0 AND sale_price < price THEN sale_price ELSE price END';
+    private const EFFECTIVE_PRICE_SQL = 'CASE WHEN sale_price > 0 AND sale_price < price THEN sale_price ELSE price END';
 
     public function list(
         array $filters,
         ?Category $activeCategory,
         EloquentCollection $activeCategories,
-        int $perPage = 8,
+        // [PHÂN TRANG 3] Số sản phẩm mỗi trang. Controller không truyền nên luôn là 2.
+        int $perPage = 2,
     ): Paginator {
         $effectivePriceSql = self::EFFECTIVE_PRICE_SQL;
 
@@ -45,8 +46,6 @@ class ProductService
                 'stock',
                 'material',
                 'thumbnail',
-                'is_featured',
-                'created_at',
             ])
             ->active()
             ->whereIn('category_id', $activeCategories->pluck('id'))
@@ -70,7 +69,7 @@ class ProductService
                             $subQuery->whereRaw("({$effectivePriceSql}) >= ? AND ({$effectivePriceSql}) <= ?", [$range['min'], $range['max']]);
                         } elseif ($range['max'] !== null) {
                             $subQuery->whereRaw("({$effectivePriceSql}) < ?", [$range['max']]);
-                        } elseif ($range['min'] !== null) {
+                        } else {
                             $subQuery->whereRaw("({$effectivePriceSql}) > ?", [$range['min']]);
                         }
                     });
@@ -91,12 +90,17 @@ class ProductService
             });
         }
 
+        // [PHÂN TRANG 4] Phải sắp xếp trước khi cắt trang, vì thứ tự quyết định sản phẩm nào nằm ở trang nào.
         match ($filters['sort']) {
             'price_asc' => $productsQuery->orderByRaw("({$effectivePriceSql}) asc"),
             'price_desc' => $productsQuery->orderByRaw("({$effectivePriceSql}) desc"),
             default => $productsQuery->orderByDesc('is_featured')->latest(),
         };
 
+        // [PHÂN TRANG 5] Cắt trang. Ví dụ ở trang 2, simplePaginate(8) chạy SQL với LIMIT 9 OFFSET 8:
+        //   - OFFSET 8 = (2 - 1) * 8: bỏ qua 8 sản phẩm của trang 1.
+        //   - LIMIT 9 = 8 + 1: lấy dư 1 sản phẩm để biết còn trang sau không, sản phẩm dư không hiển thị.
+        // withQueryString() giữ bộ lọc (category, price...) trong link "Trang trước" / "Trang sau".
         return $productsQuery->simplePaginate($perPage)->withQueryString();
     }
 
@@ -139,7 +143,6 @@ class ProductService
         return Product::query()
             ->active()
             ->whereIn('category_id', $activeCategories->pluck('id'))
-            ->whereNotNull('material')
             ->where('material', '!=', '')
             ->distinct()
             ->orderBy('material')

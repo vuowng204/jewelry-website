@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', [HomeController::class, 'index'])->name('home.index');
 Route::redirect('/home', '/');
+// [PHÂN TRANG 1] Số trang nằm trên URL: /san-pham?page=2. Không có ?page thì là trang 1.
 Route::get('/san-pham', [ProductController::class, 'index'])->name('products.index');
 
 Route::get('/dashboard', function () {

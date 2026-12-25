@@ -25,6 +25,8 @@ class ProductController extends Controller
             ? $categories->firstWhere('slug', $filters['category'])
             : null;
 
+        // [PHÂN TRANG 2] $products là Paginator: tối đa 8 sản phẩm của trang hiện tại, kèm thông tin trang.
+        // Không cần truyền số trang vào, vì simplePaginate() bên trong list() tự đọc ?page= từ URL.
         $products = $this->productService->list($filters, $activeCategory, $categories);
         $materials = $this->productService->materials($categories);
 
