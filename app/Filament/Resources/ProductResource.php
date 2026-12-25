@@ -55,17 +55,20 @@ class ProductResource extends Resource
             Forms\Components\TextInput::make('price')
                 ->label('Giá gốc (VNĐ)')
                 ->numeric()
+                ->minValue(0)
                 ->required()
                 ->prefix('₫'),
 
             Forms\Components\TextInput::make('sale_price')
                 ->label('Giá khuyến mãi')
                 ->numeric()
+                ->minValue(0)
                 ->prefix('₫'),
 
             Forms\Components\TextInput::make('stock')
                 ->label('Tồn kho')
                 ->numeric()
+                ->minValue(0)
                 ->required(),
 
             Forms\Components\TextInput::make('material')

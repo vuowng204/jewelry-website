@@ -57,6 +57,6 @@ class CartItemRequestsTest extends TestCase
         $request = new StoreCartItemRequest;
         $validator = Validator::make([], $request->rules(), [], $request->attributes());
 
-        $this->assertStringContainsString('số lượng', $validator->errors()->first('quantity'));
+        $this->assertStringContainsString('Số lượng không được để trống.', $validator->errors()->first('quantity'));
     }
 }

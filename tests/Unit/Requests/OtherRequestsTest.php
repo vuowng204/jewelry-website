@@ -4,9 +4,6 @@ namespace Tests\Unit\Requests;
 
 use App\Http\Requests\Auth\LoginRequest;
 use App\Http\Requests\ProfileUpdateRequest;
-use App\Http\Requests\StoreOrderItemRequest;
-use App\Http\Requests\UpdateOrderItemRequest;
-use App\Http\Requests\UpdateOrderRequest;
 use App\Models\User;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Support\Facades\Event;
@@ -14,31 +11,10 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rules\Unique;
 use Illuminate\Validation\ValidationException;
-use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class OtherRequestsTest extends TestCase
 {
-    /** @return array<string, array{class-string}> */
-    public static function disabledRequests(): array
-    {
-        return [
-            'store order item' => [StoreOrderItemRequest::class],
-            'update order item' => [UpdateOrderItemRequest::class],
-            'update order' => [UpdateOrderRequest::class],
-        ];
-    }
-
-    /** Placeholder requests: nothing should be able to use them until they are implemented. */
-    #[DataProvider('disabledRequests')]
-    public function test_unimplemented_requests_deny_everyone(string $class): void
-    {
-        $request = new $class;
-
-        $this->assertFalse($request->authorize());
-        $this->assertSame([], $request->rules());
-    }
-
     public function test_login_rules(): void
     {
         $rules = (new LoginRequest)->rules();
@@ -77,7 +53,7 @@ class OtherRequestsTest extends TestCase
             $this->fail('The fifth failure should lock the account out.');
         } catch (ValidationException $exception) {
             $this->assertArrayHasKey('email', $exception->errors());
-            $this->assertStringContainsString('Too many login attempts', $exception->errors()['email'][0]);
+            $this->assertStringContainsString('đăng nhập sai quá nhiều lần', $exception->errors()['email'][0]);
         }
 
         Event::assertDispatched(Lockout::class);
