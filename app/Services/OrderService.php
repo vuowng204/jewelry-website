@@ -118,6 +118,35 @@ class OrderService
         }, 3);
     }
 
+    /**
+     * Hủy đơn và cộng lại tồn kho. Đơn đã hủy thì bỏ qua để không cộng kho hai lần.
+     *
+     * @param  array<string, mixed>  $attributes  Các trường khác cần lưu cùng lúc (ví dụ ghi chú admin).
+     */
+    public function cancel(Order $order, array $attributes = []): Order
+    {
+        DB::transaction(function () use ($order, $attributes): void {
+            $locked = Order::query()->lockForUpdate()->findOrFail($order->id);
+
+            if ($locked->status === OrderStatus::Cancelled->value) {
+                return;
+            }
+
+            // Cập nhật theo thứ tự product_id giống placeOrder() để tránh deadlock.
+            foreach ($locked->items()->whereNotNull('product_id')->orderBy('product_id')->get() as $item) {
+                Product::query()->whereKey($item->product_id)->increment('stock', $item->quantity);
+            }
+
+            $locked->update([
+                ...$attributes,
+                'status' => OrderStatus::Cancelled->value,
+                'cancelled_at' => now(),
+            ]);
+        }, 3);
+
+        return $order->refresh();
+    }
+
     //Lấy đơn hàng ở profile user
     public function recentForUser(User $user, int $limit = 5): EloquentCollection
     {

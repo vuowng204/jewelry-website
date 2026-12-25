@@ -8,6 +8,7 @@ use App\Enum\PaymentMethod;
 use App\Filament\Resources\OrderResource\Pages;
 use App\Filament\Resources\OrderResource\RelationManagers;
 use App\Models\Order;
+use App\Services\OrderService;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
@@ -66,6 +67,8 @@ class OrderResource extends Resource
                         ->options(collect(OrderStatus::cases())->mapWithKeys(
                             fn($s) => [$s->value => $s->getLabel()]
                         ))
+                        // Đơn đã hủy đã được hoàn kho, không cho mở lại.
+                        ->disabled(fn (?Order $record): bool => $record?->status === OrderStatus::Cancelled->value)
                         ->required(),
                     Forms\Components\Select::make('payment_status')
                         ->label('Trạng thái thanh toán')
@@ -173,6 +176,14 @@ class OrderResource extends Resource
                     ])
                     ->action(function (Order $record, array $data) {
                         $newStatus = OrderStatus::from($data['status']);
+
+                        // Hủy đơn phải hoàn lại tồn kho.
+                        if ($newStatus === OrderStatus::Cancelled) {
+                            app(OrderService::class)->cancel($record);
+
+                            return;
+                        }
+
                         $updates = ['status' => $newStatus->value];
 
                         // Ghi mốc thời gian tương ứng
@@ -180,7 +191,6 @@ class OrderResource extends Resource
                             OrderStatus::Confirmed  => $updates['confirmed_at'] = now(),
                             OrderStatus::Shipping   => $updates['shipped_at']   = now(),
                             OrderStatus::Completed  => $updates['completed_at'] = now(),
-                            OrderStatus::Cancelled  => $updates['cancelled_at'] = now(),
                             default                 => null,
                         };
 
