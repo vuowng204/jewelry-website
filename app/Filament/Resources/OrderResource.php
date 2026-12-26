@@ -101,7 +101,6 @@ class OrderResource extends Resource
                             ->label('Ghi chú admin')
                             ->rows(3)
                             ->placeholder('Nhập ghi chú nội bộ cho đơn hàng này...'),
-                        // Lý do khách nhập khi hủy: admin chỉ đọc, đơn không có lý do thì ẩn ô này.
                         Forms\Components\Textarea::make('cancel_reason')
                             ->label('Lý do khách hủy')
                             ->rows(2)
