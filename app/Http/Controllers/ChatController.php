@@ -9,6 +9,7 @@ use App\Models\Product;
 use App\Services\JewelryAdviceService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 
 class ChatController extends Controller
@@ -24,6 +25,11 @@ class ChatController extends Controller
         }
 
         if ($this->isEnglishQuestion($normalized)) {
+            $rateLimitResponse = $this->geminiRateLimitResponse($request, true);
+            if ($rateLimitResponse !== null) {
+                return $rateLimitResponse;
+            }
+
             return response()->json($advice->advise($message) ?? [
                 'reply' => 'I can help with jewelry questions. Please try again shortly.',
             ]);
@@ -50,6 +56,11 @@ class ChatController extends Controller
         }
 
         if ($this->isPotentialJewelryAdvice($normalized)) {
+            $rateLimitResponse = $this->geminiRateLimitResponse($request);
+            if ($rateLimitResponse !== null) {
+                return $rateLimitResponse;
+            }
+
             $adviceReply = $advice->advise($message);
             if ($adviceReply !== null) {
                 return response()->json($adviceReply);
@@ -69,6 +80,42 @@ class ChatController extends Controller
         }
 
         return response()->json(['reply' => 'Mình chỉ hỗ trợ tư vấn trang sức Luna Jewelry, giá sản phẩm và trạng thái đơn hàng.']);
+    }
+
+    private function geminiRateLimitResponse(Request $request, bool $isEnglish = false): ?JsonResponse
+    {
+        $ipAddress = $request->ip() ?? 'unknown';
+        $limits = [
+            ['key' => "chat-gemini:minute:ip:{$ipAddress}", 'max' => config('services.gemini.max_requests_per_minute'), 'seconds' => 60],
+            ['key' => "chat-gemini:day:ip:{$ipAddress}", 'max' => config('services.gemini.max_requests_per_day'), 'seconds' => 86400],
+        ];
+
+        if ($request->user() !== null) {
+            $limits[] = [
+                'key' => 'chat-gemini:day:user:'.$request->user()->getAuthIdentifier(),
+                'max' => config('services.gemini.max_requests_per_day'),
+                'seconds' => 86400,
+            ];
+        }
+
+        foreach ($limits as $limit) {
+            if (RateLimiter::tooManyAttempts($limit['key'], $limit['max'])) {
+                $reply = $isEnglish
+                    ? 'You have reached the AI chat limit. Please try again later.'
+                    : 'Bạn đã dùng hết lượt tư vấn AI trong thời gian này. Vui lòng thử lại sau.';
+
+                return response()->json(['reply' => $reply], 429)
+                    ->header('Retry-After', (string) RateLimiter::availableIn($limit['key']));
+            }
+        }
+
+        if (is_string(config('services.gemini.key')) && config('services.gemini.key') !== '') {
+            foreach ($limits as $limit) {
+                RateLimiter::hit($limit['key'], $limit['seconds']);
+            }
+        }
+
+        return null;
     }
 
     private function isUnsupportedJewelryRequest(string $normalized): bool

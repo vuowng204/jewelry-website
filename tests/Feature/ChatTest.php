@@ -173,6 +173,44 @@ class ChatTest extends TestCase
         Http::assertSentCount(1);
     }
 
+    public function test_gemini_requests_are_limited_per_minute(): void
+    {
+        config()->set('services.gemini.key', 'test-key');
+        config()->set('services.gemini.model', 'gemini-3.5-flash-lite');
+        config()->set('services.gemini.max_requests_per_minute', 1);
+        config()->set('services.gemini.max_requests_per_day', 100);
+        Http::preventStrayRequests();
+        Http::fake(['https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent' => Http::response([
+            'candidates' => [['content' => ['parts' => [['text' => 'Bạn có thể chọn một chiếc nhẫn thanh lịch.']]]]],
+        ])]);
+
+        $this->postJson(route('chat.reply'), ['message' => 'Tôi sắp cưới cần mua gì?'])->assertOk();
+        $this->postJson(route('chat.reply'), ['message' => 'Tôi sắp cưới cần mua gì?'])
+            ->assertTooManyRequests()
+            ->assertHeader('Retry-After');
+
+        Http::assertSentCount(1);
+    }
+
+    public function test_gemini_requests_are_limited_per_day(): void
+    {
+        config()->set('services.gemini.key', 'test-key');
+        config()->set('services.gemini.model', 'gemini-3.5-flash-lite');
+        config()->set('services.gemini.max_requests_per_minute', 10);
+        config()->set('services.gemini.max_requests_per_day', 1);
+        Http::preventStrayRequests();
+        Http::fake(['https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent' => Http::response([
+            'candidates' => [['content' => ['parts' => [['text' => 'Bạn có thể chọn một chiếc nhẫn thanh lịch.']]]]],
+        ])]);
+
+        $this->postJson(route('chat.reply'), ['message' => 'Tôi sắp cưới cần mua gì?'])->assertOk();
+        $this->postJson(route('chat.reply'), ['message' => 'Tôi sắp cưới cần mua gì?'])
+            ->assertTooManyRequests()
+            ->assertHeader('Retry-After');
+
+        Http::assertSentCount(1);
+    }
+
     public function test_complex_advice_falls_back_when_llm_is_unavailable(): void
     {
         config()->set('services.gemini.key', 'test-key');
