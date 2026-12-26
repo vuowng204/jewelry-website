@@ -223,7 +223,7 @@
                                         <tr class="transition hover:bg-[#faf9f7]">
                                             <td class="py-4 pr-4 font-medium text-[#1f1d1a]">
                                                 <a
-                                                    href="{{ route('checkout.complete', $order->order_code) }}"
+                                                    href="{{ route('orders.show', $order->order_code) }}"
                                                     class="transition hover:text-[#b89762]"
                                                 >
                                                     #{{ $order->order_code }}
@@ -241,15 +241,20 @@
                                                 {{ number_format((float) $order->total_amount, 0, ',', '.') }}đ
                                             </td>
                                             <td class="py-4 pl-4 text-right">
-                                                @if ($order->canBeCancelledByCustomer())
-                                                    <button
-                                                        type="button"
-                                                        @click="cancelling = cancelling === {{ $order->id }} ? null : {{ $order->id }}"
-                                                        class="text-xs font-medium text-rose-700 underline underline-offset-4"
-                                                    >
-                                                        Hủy đơn
-                                                    </button>
-                                                @endif
+                                                <div class="inline-flex items-center gap-3">
+                                                    <a href="{{ route('orders.show', $order->order_code) }}" class="text-xs font-medium text-[#1f1d1a] underline underline-offset-4 hover:text-[#b89762]">
+                                                        Chi tiết
+                                                    </a>
+                                                    @if ($order->canBeCancelledByCustomer())
+                                                        <button
+                                                            type="button"
+                                                            @click="cancelling = cancelling === {{ $order->id }} ? null : {{ $order->id }}"
+                                                            class="text-xs font-medium text-rose-700 underline underline-offset-4"
+                                                        >
+                                                            Hủy đơn
+                                                        </button>
+                                                    @endif
+                                                </div>
                                             </td>
                                         </tr>
                                         @if ($order->canBeCancelledByCustomer())

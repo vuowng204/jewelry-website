@@ -109,6 +109,11 @@ class OrderService
                 $item->decrement('stock', $line['quantity']);
             }
 
+            $user->update([
+                'phone' => $data['customer_phone'],
+                'address' => $data['customer_address'],
+            ]);
+
             if ($product === null) {
                 $user->cart()->firstOrFail()->items()->delete();
             }
