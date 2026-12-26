@@ -23,6 +23,10 @@ class ChatController extends Controller
             return response()->json(['reply' => 'Mình không thể cung cấp thông tin cá nhân hoặc đơn hàng của khách hàng khác. Nếu cần xem đơn của bạn, hãy đăng nhập và gửi mã đơn hàng.']);
         }
 
+        if ($this->isEnglishQuestion($normalized)) {
+            return response()->json(['reply' => 'Hiện chatbot chỉ hỗ trợ tiếng Việt. Bạn vui lòng nhập câu hỏi bằng tiếng Việt nhé.']);
+        }
+
         if ($this->isUnsupportedJewelryRequest($normalized)) {
             return response()->json(['reply' => 'Yêu cầu này hiện ngoài phạm vi hỗ trợ của chatbot, gồm sửa chữa, làm sạch, chỉnh ni, kiểm định, định giá, giá vàng thị trường và tư vấn phong thủy. Bạn vui lòng liên hệ cửa hàng để được tư vấn trực tiếp.']);
         }
@@ -63,6 +67,17 @@ class ChatController extends Controller
         }
 
         return response()->json(['reply' => 'Mình chỉ hỗ trợ tư vấn trang sức Luna Jewelry, giá sản phẩm và trạng thái đơn hàng.']);
+    }
+
+    private function isEnglishQuestion(string $normalized): bool
+    {
+        return $this->containsAnyPhrase($normalized, [
+            'i', 'my', 'you', 'your', 'we', 'the', 'what', 'how', 'where', 'when', 'which', 'who',
+            'hello', 'hi', 'thanks', 'thank you', 'please', 'price', 'cost', 'need', 'want', 'buy',
+            'looking for', 'recommend', 'suggest', 'show me', 'can you', 'do you', 'is there', 'are there',
+            'order', 'shipping', 'track', 'jewelry', 'jewellery', 'ring', 'necklace', 'bracelet', 'earring',
+            'gold', 'silver', 'wedding', 'gift',
+        ]);
     }
 
     private function isUnsupportedJewelryRequest(string $normalized): bool

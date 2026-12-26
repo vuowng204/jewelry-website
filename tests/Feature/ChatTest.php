@@ -157,6 +157,18 @@ class ChatTest extends TestCase
         Http::assertNothingSent();
     }
 
+    public function test_english_questions_are_asked_in_vietnamese_without_calling_llm(): void
+    {
+        config()->set('services.gemini.key', 'test-key');
+        Http::preventStrayRequests();
+
+        $this->postJson(route('chat.reply'), ['message' => 'What is the price of this ring?'])
+            ->assertOk()
+            ->assertJsonPath('reply', 'Hiện chatbot chỉ hỗ trợ tiếng Việt. Bạn vui lòng nhập câu hỏi bằng tiếng Việt nhé.');
+
+        Http::assertNothingSent();
+    }
+
     public function test_complex_advice_falls_back_when_llm_is_unavailable(): void
     {
         config()->set('services.gemini.key', 'test-key');
