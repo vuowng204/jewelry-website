@@ -35,14 +35,6 @@ class ChatController extends Controller
             return $this->productReply($message, true);
         }
 
-        if (Str::contains($normalized, ['muon mua', 'can mua', 'sap cuoi', 'dam cuoi', 'qua cuoi', 'lam qua', 'qua tang', 'tang qua', 'di tiec', 'phu hop'])) {
-            if (! $this->isPotentialJewelryAdvice($normalized)) {
-                return response()->json(['reply' => 'Mình hỗ trợ tư vấn trang sức Luna Jewelry. Bạn cho mình biết loại trang sức hoặc dịp bạn đang tìm nhé.']);
-            }
-
-            return response()->json($advice->advise($message) ?? $this->productReply($message, false)->getData(true));
-        }
-
         if (Str::contains($normalized, ['goi y', 'tu van', 'tim san pham', 'mua gi', 'danh sach', 'liet ke', 'xem san pham', 'xem nhan', 'xem vong', 'xem kieng'])) {
             return $this->productReply($message, false);
         }
@@ -51,13 +43,26 @@ class ChatController extends Controller
             return response()->json(['reply' => 'Mình có thể giúp bạn tra giá, gợi ý trang sức và xem trạng thái đơn hàng. Với đổi trả, bảo hành hoặc vấn đề cần nhân viên hỗ trợ, vui lòng liên hệ cửa hàng và cung cấp mã đơn hàng.']);
         }
 
-        if (! $this->isPotentialJewelryAdvice($normalized)) {
-            return response()->json(['reply' => 'Mình chỉ hỗ trợ tư vấn trang sức Luna Jewelry, giá sản phẩm và trạng thái đơn hàng.']);
+        if ($this->isPotentialJewelryAdvice($normalized)) {
+            $adviceReply = $advice->advise($message);
+            if ($adviceReply !== null) {
+                return response()->json($adviceReply);
+            }
+
+            if (Str::contains($normalized, ['muon mua', 'can mua', 'sap cuoi', 'dam cuoi', 'qua cuoi', 'lam qua', 'qua tang', 'tang qua', 'di tiec', 'phu hop'])) {
+                return $this->productReply($message, false);
+            }
+
+            return response()->json([
+                'reply' => 'Bạn muốn hỏi giá sản phẩm, nhận gợi ý trang sức hay kiểm tra đơn hàng? Hãy cho mình tên sản phẩm hoặc nhu cầu cụ thể nhé.',
+            ]);
         }
 
-        return response()->json($advice->advise($message) ?? [
-            'reply' => 'Bạn muốn hỏi giá sản phẩm, nhận gợi ý trang sức hay kiểm tra đơn hàng? Hãy cho mình tên sản phẩm hoặc nhu cầu cụ thể nhé.',
-        ]);
+        if (Str::contains($normalized, ['muon mua', 'can mua', 'mua gi', 'phu hop'])) {
+            return response()->json(['reply' => 'Mình hỗ trợ tư vấn trang sức Luna Jewelry. Bạn cho mình biết loại trang sức hoặc dịp bạn đang tìm nhé.']);
+        }
+
+        return response()->json(['reply' => 'Mình chỉ hỗ trợ tư vấn trang sức Luna Jewelry, giá sản phẩm và trạng thái đơn hàng.']);
     }
 
     private function isUnsupportedJewelryRequest(string $normalized): bool
@@ -76,11 +81,13 @@ class ChatController extends Controller
     {
         $categoryTerms = Category::query()->active()->pluck('name')
             ->map(fn (string $name): string => Str::lower(Str::ascii($name)))
+            ->filter(fn (string $name): bool => Str::contains($name, ' '))
             ->all();
 
         return $this->containsAnyPhrase($normalized, array_merge([
-            'trang suc', 'nhan', 'day chuyen', 'vong tay', 'vong co', 'kieng', 'bong tai', 'hoa tai',
-            'kim cuong', 'ngoc trai', 'vang', 'bac', '925', 'sap cuoi', 'dam cuoi', 'qua cuoi',
+            'trang suc', 'nhan cuoi', 'nhan bac', 'nhan vang', 'nhan kim cuong', 'mua nhan', 'tu van nhan', 'chon nhan', 'mau nhan', 'nhan nao',
+            'day chuyen', 'vong tay', 'vong co', 'kieng', 'bong tai', 'hoa tai', 'kim cuong', 'ngoc trai',
+            'mau vang', 'trang suc vang', 'vang 18k', 'vang 24k', 'vang 14k', 'bac 925', 'sap cuoi', 'dam cuoi', 'qua cuoi',
             'lam qua', 'qua tang', 'tang qua', 'di tiec',
         ], $categoryTerms));
     }

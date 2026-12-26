@@ -150,6 +150,10 @@ class ChatTest extends TestCase
             ->assertOk()
             ->assertJsonPath('reply', 'Yêu cầu này hiện ngoài phạm vi hỗ trợ của chatbot, gồm sửa chữa, làm sạch, chỉnh ni, kiểm định, định giá, giá vàng thị trường và tư vấn phong thủy. Bạn vui lòng liên hệ cửa hàng để được tư vấn trực tiếp.');
 
+        $this->postJson(route('chat.reply'), ['message' => 'Tôi muốn mua gì?'])
+            ->assertOk()
+            ->assertJsonPath('reply', 'Mình hỗ trợ tư vấn trang sức Luna Jewelry. Bạn cho mình biết loại trang sức hoặc dịp bạn đang tìm nhé.');
+
         Http::assertNothingSent();
     }
 
