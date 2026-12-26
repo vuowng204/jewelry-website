@@ -59,7 +59,6 @@ class OrderService
         ));
     }
 
-
     public function placeOrder(User $user, array $data, ?Product $product = null): Order
     {
         return DB::transaction(function () use ($user, $data, $product): Order {
@@ -126,6 +125,7 @@ class OrderService
     public function cancel(Order $order, array $attributes = []): Order
     {
         DB::transaction(function () use ($order, $attributes): void {
+            // [HỦY ĐƠN 6] Đọc lại đơn mới nhất và khóa dòng, để hai người không cùng hủy một lúc.
             $locked = Order::query()->lockForUpdate()->findOrFail($order->id);
 
             if ($locked->status === OrderStatus::Cancelled->value) {
@@ -134,10 +134,12 @@ class OrderService
 
             // Cập nhật theo thứ tự product_id giống placeOrder() để tránh deadlock.
             foreach ($locked->items()->whereNotNull('product_id')->orderBy('product_id')->get() as $item) {
+                // Trả lại số lượng đã mua vào tồn kho.
                 Product::query()->whereKey($item->product_id)->increment('stock', $item->quantity);
             }
 
             $locked->update([
+                // Trường gửi kèm: khách hủy thì có cancel_reason, admin hủy thì có thể có admin_note.
                 ...$attributes,
                 'status' => OrderStatus::Cancelled->value,
                 'cancelled_at' => now(),
@@ -147,11 +149,38 @@ class OrderService
         return $order->refresh();
     }
 
-    //Lấy đơn hàng ở profile user
+    /**
+     * [HỦY ĐƠN 5] Kiểm tra khách có được hủy đơn này không, được thì gọi cancel() để hủy.
+     */
+    public function cancelByCustomer(User $user, string $orderCode, ?string $reason = null): Order
+    {
+        // Lỗi giữa chừng thì hoàn tác tất cả; số 3 ở cuối là thử tối đa 3 lần nếu bị deadlock.
+        return DB::transaction(function () use ($user, $orderCode, $reason): Order {
+            // Chỉ tìm trong đơn của khách này, mã đơn của người khác sẽ ra 404.
+            $order = $user->orders()
+                ->where('order_code', $orderCode)
+                // Khóa dòng đơn hàng, để admin không đổi trạng thái giữa lúc kiểm tra và lúc hủy.
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            // Kiểm tra lại ở server, vì trạng thái có thể đã đổi từ lúc khách mở trang.
+            if (! $order->canBeCancelledByCustomer()) {
+                throw ValidationException::withMessages([
+                    'cancel' => 'Chỉ hủy được đơn đang chờ xử lý và chưa thanh toán. Vui lòng liên hệ cửa hàng.',
+                ]);
+            }
+
+            // Dùng lại hàm cancel() mà admin đang dùng, để cộng kho và đổi trạng thái.
+            return $this->cancel($order, ['cancel_reason' => $reason]);
+        }, 3);
+    }
+
+    // Lấy đơn hàng ở profile user
     public function recentForUser(User $user, int $limit = 5): EloquentCollection
     {
         return $user->orders()
-            ->select(['id', 'order_code', 'status', 'total_amount', 'created_at'])
+            // Cần payment_status để view biết đơn nào được hiện nút hủy.
+            ->select(['id', 'order_code', 'status', 'payment_status', 'total_amount', 'created_at'])
             ->latest()
             ->limit($limit)
             ->get();
