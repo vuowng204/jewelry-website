@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enum\OrderStatus;
+use App\Models\Category;
 use App\Models\Order;
 use App\Models\Product;
 use App\Services\JewelryAdviceService;
@@ -22,6 +23,10 @@ class ChatController extends Controller
             return response()->json(['reply' => 'Mình không thể cung cấp thông tin cá nhân hoặc đơn hàng của khách hàng khác. Nếu cần xem đơn của bạn, hãy đăng nhập và gửi mã đơn hàng.']);
         }
 
+        if ($this->isUnsupportedJewelryRequest($normalized)) {
+            return response()->json(['reply' => 'Yêu cầu này hiện ngoài phạm vi hỗ trợ của chatbot, gồm sửa chữa, làm sạch, chỉnh ni, kiểm định, định giá, giá vàng thị trường và tư vấn phong thủy. Bạn vui lòng liên hệ cửa hàng để được tư vấn trực tiếp.']);
+        }
+
         if (Str::contains($normalized, ['don hang', 'dang giao', 'giao hang', 'van chuyen'])) {
             return $this->orderReply($request, $message);
         }
@@ -31,6 +36,10 @@ class ChatController extends Controller
         }
 
         if (Str::contains($normalized, ['muon mua', 'can mua', 'sap cuoi', 'dam cuoi', 'qua cuoi', 'lam qua', 'qua tang', 'tang qua', 'di tiec', 'phu hop'])) {
+            if (! $this->isPotentialJewelryAdvice($normalized)) {
+                return response()->json(['reply' => 'Mình hỗ trợ tư vấn trang sức Luna Jewelry. Bạn cho mình biết loại trang sức hoặc dịp bạn đang tìm nhé.']);
+            }
+
             return response()->json($advice->advise($message) ?? $this->productReply($message, false)->getData(true));
         }
 
@@ -42,9 +51,52 @@ class ChatController extends Controller
             return response()->json(['reply' => 'Mình có thể giúp bạn tra giá, gợi ý trang sức và xem trạng thái đơn hàng. Với đổi trả, bảo hành hoặc vấn đề cần nhân viên hỗ trợ, vui lòng liên hệ cửa hàng và cung cấp mã đơn hàng.']);
         }
 
+        if (! $this->isPotentialJewelryAdvice($normalized)) {
+            return response()->json(['reply' => 'Mình chỉ hỗ trợ tư vấn trang sức Luna Jewelry, giá sản phẩm và trạng thái đơn hàng.']);
+        }
+
         return response()->json($advice->advise($message) ?? [
             'reply' => 'Bạn muốn hỏi giá sản phẩm, nhận gợi ý trang sức hay kiểm tra đơn hàng? Hãy cho mình tên sản phẩm hoặc nhu cầu cụ thể nhé.',
         ]);
+    }
+
+    private function isUnsupportedJewelryRequest(string $normalized): bool
+    {
+        return $this->containsAnyPhrase($normalized, [
+            'sua', 'danh bong', 'lam sach', 've sinh', 'bao duong', 'bao quan', 'thay da', 'han lai', 'sua khoa',
+            'chinh size', 'doi size', 'noi size', 'thu nho', 'chinh ni', 'doi ni', 'do ni', 'do size', 'chon size', 'chon ni',
+            'khac ten', 'khac chu', 'khac len', 'dat lam', 'thiet ke rieng', 'thiet ke theo yeu cau', 'thiet ke theo anh',
+            'kiem dinh', 'that gia', 'phan biet vang that', 'vang that', 'kim cuong that', 'kim cuong gia', 'da that hay gia', 'giay kiem dinh', 'giay chung nhan', 'dinh gia', 'thu mua', 'ban lai',
+            'gia vang hom nay', 'gia vang the gioi', 'gia vang thi truong', 'dau tu vang',
+            'hop menh', 'phong thuy',
+        ]);
+    }
+
+    private function isPotentialJewelryAdvice(string $normalized): bool
+    {
+        $categoryTerms = Category::query()->active()->pluck('name')
+            ->map(fn (string $name): string => Str::lower(Str::ascii($name)))
+            ->all();
+
+        return $this->containsAnyPhrase($normalized, array_merge([
+            'trang suc', 'nhan', 'day chuyen', 'vong tay', 'vong co', 'kieng', 'bong tai', 'hoa tai',
+            'kim cuong', 'ngoc trai', 'vang', 'bac', '925', 'sap cuoi', 'dam cuoi', 'qua cuoi',
+            'lam qua', 'qua tang', 'tang qua', 'di tiec',
+        ], $categoryTerms));
+    }
+
+    /** @param list<string> $phrases */
+    private function containsAnyPhrase(string $normalized, array $phrases): bool
+    {
+        $normalized = ' '.trim(preg_replace('/[^a-z0-9]+/', ' ', $normalized) ?? $normalized).' ';
+
+        foreach ($phrases as $phrase) {
+            if (Str::contains($normalized, ' '.$phrase.' ')) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function productReply(string $message, bool $asksPrice): JsonResponse

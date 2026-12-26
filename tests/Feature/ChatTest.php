@@ -133,6 +133,26 @@ class ChatTest extends TestCase
         Http::assertSentCount(1);
     }
 
+    public function test_unsupported_jewelry_and_out_of_scope_questions_do_not_call_llm(): void
+    {
+        config()->set('services.gemini.key', 'test-key');
+        Http::preventStrayRequests();
+
+        $this->postJson(route('chat.reply'), ['message' => 'Cách sạc xe điện?'])
+            ->assertOk()
+            ->assertJsonPath('reply', 'Mình chỉ hỗ trợ tư vấn trang sức Luna Jewelry, giá sản phẩm và trạng thái đơn hàng.');
+
+        $this->postJson(route('chat.reply'), ['message' => 'Nhẫn bạc của tôi bị rộng, shop có chỉnh size không?'])
+            ->assertOk()
+            ->assertJsonPath('reply', 'Yêu cầu này hiện ngoài phạm vi hỗ trợ của chatbot, gồm sửa chữa, làm sạch, chỉnh ni, kiểm định, định giá, giá vàng thị trường và tư vấn phong thủy. Bạn vui lòng liên hệ cửa hàng để được tư vấn trực tiếp.');
+
+        $this->postJson(route('chat.reply'), ['message' => 'Giá vàng hôm nay bao nhiêu?'])
+            ->assertOk()
+            ->assertJsonPath('reply', 'Yêu cầu này hiện ngoài phạm vi hỗ trợ của chatbot, gồm sửa chữa, làm sạch, chỉnh ni, kiểm định, định giá, giá vàng thị trường và tư vấn phong thủy. Bạn vui lòng liên hệ cửa hàng để được tư vấn trực tiếp.');
+
+        Http::assertNothingSent();
+    }
+
     public function test_complex_advice_falls_back_when_llm_is_unavailable(): void
     {
         config()->set('services.gemini.key', 'test-key');
