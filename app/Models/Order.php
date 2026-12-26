@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Enum\OrderStatus;
+use App\Enum\PaymentStatus;
 use App\Notifications\OrderConfirmed;
 use Database\Factories\OrderFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -38,10 +40,19 @@ class Order extends Model
     protected static function booted(): void
     {
         static::updated(function (Order $order): void {
-            if($order->wasChanged('status') && $order->status === 'confirmed') {
+            if ($order->wasChanged('status') && $order->status === 'confirmed') {
                 $order->user?->notify(new OrderConfirmed($order));
             }
         });
+    }
+
+    /**
+     * Khách chỉ được hủy khi đơn đang chờ xử lý và chưa thanh toán. View và service cùng dùng quy tắc này.
+     */
+    public function canBeCancelledByCustomer(): bool
+    {
+        return $this->status === OrderStatus::Pending->value
+            && $this->payment_status !== PaymentStatus::Paid->value;
     }
 
     public function user()

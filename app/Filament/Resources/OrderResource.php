@@ -3,10 +3,9 @@
 namespace App\Filament\Resources;
 
 use App\Enum\OrderStatus;
-use App\Enum\PaymentStatus;
 use App\Enum\PaymentMethod;
+use App\Enum\PaymentStatus;
 use App\Filament\Resources\OrderResource\Pages;
-use App\Filament\Resources\OrderResource\RelationManagers;
 use App\Models\Order;
 use App\Services\OrderService;
 use Filament\Forms;
@@ -14,21 +13,24 @@ use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
-use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\SoftDeletingScope;
 
 class OrderResource extends Resource
 {
     protected static ?string $model = Order::class;
 
     protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
+
     protected static ?string $navigationGroup = 'Quản lý đơn hàng';
+
     protected static ?string $navigationLabel = 'Order';
+
     protected static ?string $modelLabel = 'Đơn hàng';
+
     protected static ?string $pluralModelLabel = 'Đơn hàng';
+
     protected static ?int $navigationSort = 1;
 
-   // thông báo so lượng đơn hàng ở bên sidebar(đây là hàm tiện ích của filament)
+    // thông báo so lượng đơn hàng ở bên sidebar(đây là hàm tiện ích của filament)
     public static function getNavigationBadge(): ?string
     {
         return (string) Order::where('status', OrderStatus::Pending)->count() ?: null;
@@ -39,7 +41,6 @@ class OrderResource extends Resource
         return 'warning';
     }
 
-
     public static function form(Form $form): Form
     {
         return $form
@@ -48,64 +49,70 @@ class OrderResource extends Resource
                     ->columns(2)
                     ->schema([
                         Forms\Components\TextInput::make('order_code')
-                        ->label('Mã đơn hàng')->disabled(),
-                    Forms\Components\TextInput::make('customer_name')
-                        ->label('Tên khách hàng')->disabled(),
-                    Forms\Components\TextInput::make('customer_phone')
-                        ->label('Số điện thoại')->disabled(),
-                    Forms\Components\TextInput::make('customer_email')
-                        ->label('Email')->disabled(),
-                    Forms\Components\Textarea::make('customer_address')
-                        ->label('Địa chỉ')->columnSpanFull()->disabled(),
+                            ->label('Mã đơn hàng')->disabled(),
+                        Forms\Components\TextInput::make('customer_name')
+                            ->label('Tên khách hàng')->disabled(),
+                        Forms\Components\TextInput::make('customer_phone')
+                            ->label('Số điện thoại')->disabled(),
+                        Forms\Components\TextInput::make('customer_email')
+                            ->label('Email')->disabled(),
+                        Forms\Components\Textarea::make('customer_address')
+                            ->label('Địa chỉ')->columnSpanFull()->disabled(),
                     ]),
 
-            Forms\Components\Section::make('Trạng thái đơn hàng')
-                ->columns(2)
-                ->schema([
-                    Forms\Components\Select::make('status')
-                        ->label('Trạng thái')
-                        ->options(collect(OrderStatus::cases())->mapWithKeys(
-                            fn($s) => [$s->value => $s->getLabel()]
-                        ))
-                        // Đơn đã hủy đã được hoàn kho, không cho mở lại.
-                        ->disabled(fn (?Order $record): bool => $record?->status === OrderStatus::Cancelled->value)
-                        ->required(),
-                    Forms\Components\Select::make('payment_status')
-                        ->label('Trạng thái thanh toán')
-                        ->options(collect(PaymentStatus::cases())->mapWithKeys(
-                            fn($s) => [$s->value => $s->getLabel()]
-                        ))
-                        ->required(),
-                ]),
-            Forms\Components\Section::make('Thanh toán')
-                ->columns(3)
-                ->schema([
-                    Forms\Components\TextInput::make('discount_amount')
-                        ->label('Giảm giá')->numeric()->disabled(),
-                    Forms\Components\TextInput::make('shipping_fee')
-                        ->label('Phí ship')->numeric()->disabled(),
-                    Forms\Components\TextInput::make('total_amount')
-                        ->label('Tổng tiền')->numeric()->disabled(),
-                    Forms\Components\Select::make('payment_method')
-                        ->label('Phương thức thanh toán')
-                        ->options(collect(PaymentMethod::cases())->mapWithKeys(
-                            fn ($s) => [$s->value => $s->getLabel()]
-                        ))
-                        ->disabled(),
-                ]),
+                Forms\Components\Section::make('Trạng thái đơn hàng')
+                    ->columns(2)
+                    ->schema([
+                        Forms\Components\Select::make('status')
+                            ->label('Trạng thái')
+                            ->options(collect(OrderStatus::cases())->mapWithKeys(
+                                fn ($s) => [$s->value => $s->getLabel()]
+                            ))
+                            // Đơn đã hủy đã được hoàn kho, không cho mở lại.
+                            ->disabled(fn (?Order $record): bool => $record?->status === OrderStatus::Cancelled->value)
+                            ->required(),
+                        Forms\Components\Select::make('payment_status')
+                            ->label('Trạng thái thanh toán')
+                            ->options(collect(PaymentStatus::cases())->mapWithKeys(
+                                fn ($s) => [$s->value => $s->getLabel()]
+                            ))
+                            ->required(),
+                    ]),
+                Forms\Components\Section::make('Thanh toán')
+                    ->columns(3)
+                    ->schema([
+                        Forms\Components\TextInput::make('discount_amount')
+                            ->label('Giảm giá')->numeric()->disabled(),
+                        Forms\Components\TextInput::make('shipping_fee')
+                            ->label('Phí ship')->numeric()->disabled(),
+                        Forms\Components\TextInput::make('total_amount')
+                            ->label('Tổng tiền')->numeric()->disabled(),
+                        Forms\Components\Select::make('payment_method')
+                            ->label('Phương thức thanh toán')
+                            ->options(collect(PaymentMethod::cases())->mapWithKeys(
+                                fn ($s) => [$s->value => $s->getLabel()]
+                            ))
+                            ->disabled(),
+                    ]),
 
-            Forms\Components\Section::make('Ghi chú nội bộ')
-                ->schema([
-                    Forms\Components\Textarea::make('admin_note')
-                        ->label('Ghi chú admin')
-                        ->rows(3)
-                        ->placeholder('Nhập ghi chú nội bộ cho đơn hàng này...'),
-                ]),
+                Forms\Components\Section::make('Ghi chú nội bộ')
+                    ->schema([
+                        Forms\Components\Textarea::make('admin_note')
+                            ->label('Ghi chú admin')
+                            ->rows(3)
+                            ->placeholder('Nhập ghi chú nội bộ cho đơn hàng này...'),
+                        // Lý do khách nhập khi hủy: admin chỉ đọc, đơn không có lý do thì ẩn ô này.
+                        Forms\Components\Textarea::make('cancel_reason')
+                            ->label('Lý do khách hủy')
+                            ->rows(2)
+                            ->disabled()
+                            ->visible(fn (?Order $record): bool => filled($record?->cancel_reason)),
+                    ]),
 
-        ]);
+            ]);
     }
 
-   public static function table(Table $table): Table
+    public static function table(Table $table): Table
     {
         return $table
             ->defaultSort('created_at', 'desc')
@@ -188,10 +195,10 @@ class OrderResource extends Resource
 
                         // Ghi mốc thời gian tương ứng
                         match ($newStatus) {
-                            OrderStatus::Confirmed  => $updates['confirmed_at'] = now(),
-                            OrderStatus::Shipping   => $updates['shipped_at']   = now(),
-                            OrderStatus::Completed  => $updates['completed_at'] = now(),
-                            default                 => null,
+                            OrderStatus::Confirmed => $updates['confirmed_at'] = now(),
+                            OrderStatus::Shipping => $updates['shipped_at'] = now(),
+                            OrderStatus::Completed => $updates['completed_at'] = now(),
+                            default => null,
                         };
 
                         $record->update($updates);
@@ -212,9 +219,10 @@ class OrderResource extends Resource
     {
         return [
             'index' => Pages\ListOrders::route('/'),
-            'edit'  => Pages\EditOrder::route('/{record}/edit'),
+            'edit' => Pages\EditOrder::route('/{record}/edit'),
         ];
     }
+
     public static function canCreate(): bool
     {
         return false;

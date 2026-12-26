@@ -27,6 +27,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/thanh-toan/mua-ngay/{product}', [OrderController::class, 'create'])->name('checkout.buy');
     Route::post('/thanh-toan/mua-ngay/{product}', [OrderController::class, 'store'])->name('checkout.buy.store');
     Route::get('/thanh-toan/hoan-tat/{orderCode}', [OrderController::class, 'show'])->name('checkout.complete');
+    // [HỦY ĐƠN 2] Khách phải đăng nhập (nằm trong nhóm auth). Dùng PATCH vì đây là cập nhật đơn, không xóa.
+    Route::patch('/don-hang/{orderCode}/huy', [OrderController::class, 'cancel'])->name('orders.cancel');
 
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
