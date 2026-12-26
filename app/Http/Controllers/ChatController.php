@@ -24,7 +24,9 @@ class ChatController extends Controller
         }
 
         if ($this->isEnglishQuestion($normalized)) {
-            return response()->json(['reply' => 'Hiện chatbot chỉ hỗ trợ tiếng Việt. Bạn vui lòng nhập câu hỏi bằng tiếng Việt nhé.']);
+            return response()->json($advice->advise($message) ?? [
+                'reply' => 'I can help with jewelry questions. Please try again shortly.',
+            ]);
         }
 
         if ($this->isUnsupportedJewelryRequest($normalized)) {
@@ -69,17 +71,6 @@ class ChatController extends Controller
         return response()->json(['reply' => 'Mình chỉ hỗ trợ tư vấn trang sức Luna Jewelry, giá sản phẩm và trạng thái đơn hàng.']);
     }
 
-    private function isEnglishQuestion(string $normalized): bool
-    {
-        return $this->containsAnyPhrase($normalized, [
-            'i', 'my', 'you', 'your', 'we', 'the', 'what', 'how', 'where', 'when', 'which', 'who',
-            'hello', 'hi', 'thanks', 'thank you', 'please', 'price', 'cost', 'need', 'want', 'buy',
-            'looking for', 'recommend', 'suggest', 'show me', 'can you', 'do you', 'is there', 'are there',
-            'order', 'shipping', 'track', 'jewelry', 'jewellery', 'ring', 'necklace', 'bracelet', 'earring',
-            'gold', 'silver', 'wedding', 'gift',
-        ]);
-    }
-
     private function isUnsupportedJewelryRequest(string $normalized): bool
     {
         return $this->containsAnyPhrase($normalized, [
@@ -89,6 +80,8 @@ class ChatController extends Controller
             'kiem dinh', 'that gia', 'phan biet vang that', 'vang that', 'kim cuong that', 'kim cuong gia', 'da that hay gia', 'giay kiem dinh', 'giay chung nhan', 'dinh gia', 'thu mua', 'ban lai',
             'gia vang hom nay', 'gia vang the gioi', 'gia vang thi truong', 'dau tu vang',
             'hop menh', 'phong thuy',
+            'repair', 'clean', 'cleaning', 'resize', 'resizing', 'engrave', 'engraving',
+            'authenticity', 'authenticate', 'appraise', 'appraisal', 'valuation', 'resell', 'investment', 'feng shui',
         ]);
     }
 
@@ -105,6 +98,17 @@ class ChatController extends Controller
             'mau vang', 'trang suc vang', 'vang 18k', 'vang 24k', 'vang 14k', 'bac 925', 'sap cuoi', 'dam cuoi', 'qua cuoi',
             'lam qua', 'qua tang', 'tang qua', 'di tiec',
         ], $categoryTerms));
+    }
+
+    private function isEnglishQuestion(string $normalized): bool
+    {
+        return $this->containsAnyPhrase($normalized, [
+            'i', 'my', 'you', 'your', 'we', 'the', 'what', 'how', 'where', 'when', 'which', 'who',
+            'hello', 'hi', 'thanks', 'thank you', 'please', 'price', 'cost', 'need', 'want', 'buy',
+            'looking for', 'recommend', 'suggest', 'show me', 'can you', 'do you', 'is there', 'are there',
+            'order', 'shipping', 'track', 'jewelry', 'jewellery', 'ring', 'necklace', 'bracelet', 'earring',
+            'gold', 'silver', 'wedding', 'gift',
+        ]);
     }
 
     /** @param list<string> $phrases */

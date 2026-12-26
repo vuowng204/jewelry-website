@@ -157,16 +157,20 @@ class ChatTest extends TestCase
         Http::assertNothingSent();
     }
 
-    public function test_english_questions_are_asked_in_vietnamese_without_calling_llm(): void
+    public function test_english_jewelry_advice_question_can_call_llm(): void
     {
         config()->set('services.gemini.key', 'test-key');
+        config()->set('services.gemini.model', 'gemini-3.5-flash-lite');
         Http::preventStrayRequests();
+        Http::fake(['https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent' => Http::response([
+            'candidates' => [['content' => ['parts' => [['text' => 'An elegant ring could work well for a wedding gift.']]]]],
+        ])]);
 
-        $this->postJson(route('chat.reply'), ['message' => 'What is the price of this ring?'])
+        $this->postJson(route('chat.reply'), ['message' => 'What kind of ring is good for a wedding gift?'])
             ->assertOk()
-            ->assertJsonPath('reply', 'Hiện chatbot chỉ hỗ trợ tiếng Việt. Bạn vui lòng nhập câu hỏi bằng tiếng Việt nhé.');
+            ->assertJsonPath('reply', 'An elegant ring could work well for a wedding gift.');
 
-        Http::assertNothingSent();
+        Http::assertSentCount(1);
     }
 
     public function test_complex_advice_falls_back_when_llm_is_unavailable(): void
