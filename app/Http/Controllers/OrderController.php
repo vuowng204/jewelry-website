@@ -58,6 +58,17 @@ class OrderController extends Controller
         return view('checkout.complete', compact('order'));
     }
 
+    public function detail(Request $request, string $orderCode): View
+    {
+        $order = Order::query()
+            ->with('items.product.category')
+            ->whereBelongsTo($request->user())
+            ->where('order_code', $orderCode)
+            ->firstOrFail();
+
+        return view('orders.show', compact('order'));
+    }
+
     public function cancel(CancelOrderRequest $request, string $orderCode): RedirectResponse
     {
         $this->orders->cancelByCustomer($request->user(), $orderCode, $request->validated('cancel_reason'));

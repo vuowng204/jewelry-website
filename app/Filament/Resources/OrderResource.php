@@ -167,6 +167,27 @@ class OrderResource extends Resource
                     }),
             ])
             ->actions([
+                Tables\Actions\Action::make('confirmPayment')
+                    ->label('Xác nhận thanh toán')
+                    ->icon('heroicon-o-check-circle')
+                    ->color('success')
+                    ->requiresConfirmation()
+                    ->modalHeading('Xác nhận đã nhận thanh toán')
+                    ->modalDescription(fn (Order $record): string => "Xác nhận đơn {$record->order_code} đã thanh toán ".number_format((float) $record->total_amount, 0, ',', '.').'đ?')
+                    ->visible(fn (Order $record): bool => $record->payment_status !== PaymentStatus::Paid->value && $record->status !== OrderStatus::Cancelled->value)
+                    ->action(function (Order $record): void {
+                        $updates = [
+                            'payment_status' => PaymentStatus::Paid->value,
+                            'paid_at' => now(),
+                        ];
+
+                        if ($record->status === OrderStatus::Pending->value) {
+                            $updates['status'] = OrderStatus::Confirmed->value;
+                            $updates['confirmed_at'] = now();
+                        }
+
+                        $record->update($updates);
+                    }),
                 // Nút "Cập nhật trạng thái" - dropdown các bước tiếp theo
                 Tables\Actions\Action::make('updateStatus')
                     ->label('Chuyển trạng thái')

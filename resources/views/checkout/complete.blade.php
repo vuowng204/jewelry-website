@@ -15,6 +15,15 @@
                 <p class="text-sm text-[#6e675e]">Đơn <strong class="text-[#1f1d1a]">{{ $order->order_code }}</strong> đang chờ cửa hàng xác nhận.</p>
                 @if ($order->payment_method === \App\Enum\PaymentMethod::BankTransfer->value)
                     <p class="text-sm text-[#6e675e]">Cửa hàng sẽ xác nhận thanh toán sau khi đối chiếu chuyển khoản.</p>
+                    @if ($order->payment_status !== \App\Enum\PaymentStatus::Paid->value && ($vietQrUrl = $order->vietQrUrl()))
+                        <div class="w-full overflow-hidden rounded-lg border border-[#e8e3db] bg-[#faf8f4] p-4">
+                            <img src="{{ $vietQrUrl }}" alt="Mã VietQR thanh toán đơn {{ $order->order_code }}" class="mx-auto w-full max-w-56 rounded-md bg-white p-2 shadow-sm">
+                            <p class="mt-3 text-xs text-[#6e675e]">
+                                Số tiền: <strong class="text-[#1f1d1a]">{{ number_format((float) $order->total_amount, 0, ',', '.') }}đ</strong><br>
+                                Nội dung CK: <strong class="text-[#1f1d1a]">{{ $order->order_code }}</strong>
+                            </p>
+                        </div>
+                    @endif
                 @endif
                 <a href="{{ route('home.index') }}" class="mt-2 w-full rounded-md bg-[#23201d] px-4 py-3 text-sm font-medium text-[#faf9f7] transition hover:bg-[#b89762]">
                     Quay về trang chủ <span class="ml-2" aria-hidden="true">→</span>

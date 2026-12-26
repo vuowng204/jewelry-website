@@ -66,4 +66,28 @@ class Order extends Model
     {
         return $this->items->sum('line_total');
     }
+
+    public static function buildVietQrUrl(int $amount, string $addInfo = ''): ?string
+    {
+        $bankId = config('checkout.vietqr.bank_id');
+        $accountNo = config('checkout.vietqr.account_no');
+
+        if (blank($bankId) || blank($accountNo)) {
+            return null;
+        }
+
+        $template = config('checkout.vietqr.template', 'compact2');
+        $query = http_build_query(array_filter([
+            'amount' => $amount > 0 ? $amount : null,
+            'addInfo' => $addInfo !== '' ? $addInfo : null,
+            'accountName' => config('checkout.vietqr.account_name'),
+        ]));
+
+        return "https://img.vietqr.io/image/{$bankId}-{$accountNo}-{$template}.png".($query !== '' ? '?'.$query : '');
+    }
+
+    public function vietQrUrl(): ?string
+    {
+        return self::buildVietQrUrl((int) $this->total_amount, $this->order_code);
+    }
 }

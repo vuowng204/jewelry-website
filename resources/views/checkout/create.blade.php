@@ -32,11 +32,11 @@
                         </label>
                         <label class="flex flex-col gap-1.5 text-sm text-[#4a453e]">
                             Số điện thoại <span class="sr-only">(bắt buộc)</span>
-                            <input name="customer_phone" type="tel" value="{{ old('customer_phone') }}" autocomplete="tel" maxlength="21" placeholder="Nhập số điện thoại" required class="{{ $inputClass }}">
+                            <input name="customer_phone" type="tel" value="{{ old('customer_phone', $customer->phone) }}" autocomplete="tel" maxlength="21" placeholder="Nhập số điện thoại" required class="{{ $inputClass }}">
                         </label>
                         <label class="flex flex-col gap-1.5 text-sm text-[#4a453e]">
                             Địa chỉ nhận hàng <span class="sr-only">(bắt buộc)</span>
-                            <input name="customer_address" type="text" value="{{ old('customer_address') }}" autocomplete="street-address" maxlength="1000" placeholder="Số nhà, tên đường, phường/xã, tỉnh/thành" required class="{{ $inputClass }}">
+                            <input name="customer_address" type="text" value="{{ old('customer_address', $customer->address) }}" autocomplete="street-address" maxlength="1000" placeholder="Số nhà, tên đường, phường/xã, tỉnh/thành" required class="{{ $inputClass }}">
                         </label>
                         <label class="flex flex-col gap-1.5 text-sm text-[#4a453e]">
                             Ghi chú (tùy chọn)
@@ -66,7 +66,11 @@
                     </div>
 
                     <div x-show="payment === 'bank_transfer'" x-cloak class="mt-4 overflow-hidden rounded-md border border-[#e8e3db] text-center">
-                        @if ($bankTransferQr)
+                        @php($vietQrUrl = \App\Models\Order::buildVietQrUrl((int) $subtotal))
+                        @if ($vietQrUrl)
+                            <img src="{{ $vietQrUrl }}" alt="Mã VietQR chuyển khoản" class="mx-auto w-full max-w-56 p-3">
+                            <p class="bg-[#f4f1ec] px-3 py-2 text-xs text-[#6e675e]">Quét mã VietQR để chuyển khoản. Mã đơn hàng sẽ được tạo ở bước tiếp theo để bạn ghi nội dung chuyển khoản.</p>
+                        @elseif ($bankTransferQr)
                             <img src="{{ asset($bankTransferQr) }}" alt="Mã QR chuyển khoản của cửa hàng" class="mx-auto w-full max-w-48 p-3">
                             <p class="bg-[#f4f1ec] px-3 py-2 text-xs text-[#6e675e]">Quét mã QR và chuyển đúng tổng tiền của đơn hàng.</p>
                         @else
