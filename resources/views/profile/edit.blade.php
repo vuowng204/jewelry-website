@@ -171,15 +171,12 @@
                         Đơn hàng gần đây
                     </h2>
 
-                    {{-- [HỦY ĐƠN 7] Hủy xong, controller gửi về 'order-cancelled' thì hiện thông báo thành công. --}}
                     @if (session('status') === 'order-cancelled')
                         <div class="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
                             Đã hủy đơn hàng.
                         </div>
                     @endif
-                    {{-- Lỗi do service trả về: đơn không còn được phép hủy. --}}
                     <x-input-error :messages="$errors->get('cancel')" class="mt-4" />
-                    {{-- Lỗi do CancelOrderRequest trả về: lý do quá dài. --}}
                     <x-input-error :messages="$errors->get('cancel_reason')" class="mt-4" />
 
                     @if ($orders->isEmpty())
@@ -206,7 +203,6 @@
                                         <th class="pb-3.5 pl-4 text-right font-medium">Thao tác</th>
                                     </tr>
                                 </thead>
-                                {{-- cancelling: id của đơn đang mở ô hủy, null là không mở đơn nào. --}}
                                 <tbody class="divide-y divide-[#f2eee7]" x-data="{ cancelling: null }">
                                     @php
                                         $statusBadgeClasses = [
@@ -245,7 +241,6 @@
                                                 {{ number_format((float) $order->total_amount, 0, ',', '.') }}đ
                                             </td>
                                             <td class="py-4 pl-4 text-right">
-                                                {{-- [HỦY ĐƠN 1] Chỉ đơn được phép hủy mới có nút. Bấm nút để mở ô lý do, bấm lần nữa để đóng, chưa hủy ngay. --}}
                                                 @if ($order->canBeCancelledByCustomer())
                                                     <button
                                                         type="button"
@@ -257,15 +252,11 @@
                                                 @endif
                                             </td>
                                         </tr>
-                                        {{-- Dòng chứa ô lý do, chỉ hiện khi cancelling đúng bằng id của đơn này. --}}
                                         @if ($order->canBeCancelledByCustomer())
                                             <tr x-show="cancelling === {{ $order->id }}" x-cloak>
                                                 <td colspan="5" class="py-4">
-                                                    {{-- Bấm "Xác nhận hủy" mới gửi form này lên server. --}}
                                                     <form method="POST" action="{{ route('orders.cancel', $order->order_code) }}" class="flex flex-col gap-3">
-                                                        {{-- Mã bảo vệ, chặn trang web khác giả mạo yêu cầu hủy đơn. --}}
                                                         @csrf
-                                                        {{-- Form HTML chỉ gửi được GET/POST, dòng này báo cho Laravel đây là PATCH. --}}
                                                         @method('PATCH')
                                                         <label for="cancel-reason-{{ $order->id }}" class="text-sm text-[#6e675e]">
                                                             Lý do hủy (không bắt buộc)

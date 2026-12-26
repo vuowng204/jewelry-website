@@ -60,11 +60,8 @@ class OrderController extends Controller
 
     public function cancel(CancelOrderRequest $request, string $orderCode): RedirectResponse
     {
-        // [HỦY ĐƠN 4] Đưa cho service: khách đang đăng nhập, mã đơn trên URL và lý do hủy.
-        // Nếu không được hủy, service báo lỗi và Laravel tự quay lại trang trước.
         $this->orders->cancelByCustomer($request->user(), $orderCode, $request->validated('cancel_reason'));
 
-        // Hủy xong thì về trang tài khoản, cuộn tới khung đơn hàng và báo thành công.
         return to_route('profile.edit')
             ->withFragment('recent-orders-card')
             ->with('status', 'order-cancelled');

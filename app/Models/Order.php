@@ -46,9 +46,6 @@ class Order extends Model
         });
     }
 
-    /**
-     * Khách chỉ được hủy khi đơn đang chờ xử lý và chưa thanh toán. View và service cùng dùng quy tắc này.
-     */
     public function canBeCancelledByCustomer(): bool
     {
         return $this->status === OrderStatus::Pending->value
