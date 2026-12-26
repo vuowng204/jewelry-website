@@ -12,7 +12,7 @@
             <section class="flex w-full flex-col items-center gap-4 rounded-xl border border-[#e8e3db] bg-white px-6 py-10 text-center sm:px-10 sm:py-14">
                 <span class="grid h-16 w-16 place-items-center rounded-full bg-emerald-50 text-3xl font-semibold text-emerald-700" aria-hidden="true">✓</span>
                 <h2 class="font-storefront-heading text-2xl text-[#1f1d1a]">Đặt hàng thành công</h2>
-                <p class="text-sm text-[#6e675e]">Đơn <strong class="text-[#1f1d1a]">{{ $order->order_code }}</strong> đang chờ cửa hàng xác nhận.</p>
+                <p class="text-sm text-[#6e675e]">Đơn <strong class="text-[#1f1d1a]">{{ $order->order_code }}</strong> hiện ở trạng thái: {{ \App\Enum\OrderStatus::tryFrom($order->status)?->getLabel() ?? $order->status }}.</p>
                 @if ($order->payment_method === \App\Enum\PaymentMethod::BankTransfer->value)
                     <p class="text-sm text-[#6e675e]">Cửa hàng sẽ xác nhận thanh toán sau khi đối chiếu chuyển khoản.</p>
                 @endif
