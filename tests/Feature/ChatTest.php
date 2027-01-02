@@ -46,8 +46,13 @@ class ChatTest extends TestCase
 
     public function test_customer_support_question_still_receives_support_reply(): void
     {
+        config()->set('services.gemini.key', 'test-key');
+        Http::preventStrayRequests();
+
         $this->postJson(route('chat.reply'), ['message' => 'chăm sóc khách hàng liên hệ thế nào?'])
             ->assertOk()->assertJsonPath('reply', 'Mình có thể giúp bạn tra giá, gợi ý trang sức và xem trạng thái đơn hàng. Với đổi trả, bảo hành hoặc vấn đề cần nhân viên hỗ trợ, vui lòng liên hệ cửa hàng và cung cấp mã đơn hàng.');
+
+        Http::assertNothingSent();
     }
 
     public function test_price_question_explains_when_catalog_is_empty(): void

@@ -47,7 +47,7 @@ class ChatController extends Controller
             return $this->productReply($message, true);
         }
 
-        if (Str::contains($normalized, ['goi y', 'tu van', 'tim san pham', 'mua gi', 'danh sach', 'liet ke', 'xem san pham', 'xem nhan', 'xem vong', 'xem kieng'])) {
+        if (Str::contains($normalized, ['goi y', 'tu van', 'tim san pham', 'danh sach', 'liet ke', 'xem san pham', 'xem nhan', 'xem vong', 'xem kieng'])) {
             return $this->productReply($message, false);
         }
 
@@ -150,7 +150,7 @@ class ChatController extends Controller
     private function isEnglishQuestion(string $normalized): bool
     {
         return $this->containsAnyPhrase($normalized, [
-            'i', 'my', 'you', 'your', 'we', 'the', 'what', 'how', 'where', 'when', 'which', 'who',
+            'i', 'my', 'you', 'your', 'we', 'what', 'how', 'where', 'when', 'which', 'who',
             'hello', 'hi', 'thanks', 'thank you', 'please', 'price', 'cost', 'need', 'want', 'buy',
             'looking for', 'recommend', 'suggest', 'show me', 'can you', 'do you', 'is there', 'are there',
             'order', 'shipping', 'track', 'jewelry', 'jewellery', 'ring', 'necklace', 'bracelet', 'earring',
