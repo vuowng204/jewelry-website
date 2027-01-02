@@ -35,4 +35,11 @@ return [
         ],
     ],
 
+    'gemini' => [
+        'key' => env('GEMINI_API_KEY'),
+        'model' => env('GEMINI_MODEL', 'gemini-3.5-flash-lite'),
+        'max_requests_per_minute' => (int) env('GEMINI_MAX_REQUESTS_PER_MINUTE', 10),
+        'max_requests_per_day' => (int) env('GEMINI_MAX_REQUESTS_PER_DAY', 100),
+    ],
+
 ];

@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\CartItemController;
+use App\Http\Controllers\ChatController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\PageController;
@@ -12,6 +13,7 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', [HomeController::class, 'index'])->name('home.index');
 Route::redirect('/home', '/');
 Route::get('/san-pham', [ProductController::class, 'index'])->name('products.index');
+Route::post('/chat/reply', [ChatController::class, 'reply'])->middleware('throttle:30,1')->name('chat.reply');
 Route::get('/san-pham/tim-kiem', [ProductController::class, 'search'])->name('products.search');
 Route::get('/ve-chung-toi', [PageController::class, 'about'])->name('pages.about');
 Route::get('/tin-tuc/{slug?}', [PageController::class, 'news'])->name('pages.news');
