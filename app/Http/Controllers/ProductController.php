@@ -7,6 +7,8 @@ use App\Models\Category;
 use App\Models\Product;
 use App\Services\CategoryService;
 use App\Services\ProductService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class ProductController extends Controller
@@ -60,5 +62,34 @@ class ProductController extends Controller
             'images' => $product->galleryUrls(),
             'relatedProducts' => $relatedProducts,
         ]);
+    }
+
+    public function search(Request $request): JsonResponse
+    {
+        $query = trim((string) $request->query('q', ''));
+
+        if (mb_strlen($query) < 1) {
+            return response()->json(['data' => []]);
+        }
+
+        $products = Product::query()
+            ->with('category')
+            ->where('is_active', true)
+            ->where(function ($q) use ($query): void {
+                $q->where('name', 'like', "%{$query}%")
+                    ->orWhere('material', 'like', "%{$query}%");
+            })
+            ->whereHas('category', fn ($q) => $q->where('is_active', true))
+            ->limit(6)
+            ->get()
+            ->map(fn (Product $product): array => [
+                'id' => $product->id,
+                'name' => $product->name,
+                'price' => number_format((float) $product->display_price, 0, ',', '.').'đ',
+                'thumbnail' => $product->thumbnail ? asset('storage/'.$product->thumbnail) : null,
+                'url' => route('products.show', [$product->category->slug, $product->slug]),
+            ]);
+
+        return response()->json(['data' => $products]);
     }
 }

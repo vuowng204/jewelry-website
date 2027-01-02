@@ -22,21 +22,37 @@
                 <input type="hidden" name="checkout_token" value="{{ $checkoutToken }}">
                 <input type="hidden" name="quote_signature" value="{{ $quoteSignature }}">
 
-                <section aria-labelledby="shipping-title" class="rounded-lg border border-[#e8e3db] bg-white p-6">
+                <section aria-labelledby="shipping-title" class="rounded-lg border border-[#e8e3db] bg-white p-6"
+                    x-data="{
+                        name: @js(old('customer_name', $customer->name ?? '')),
+                        phone: @js(old('customer_phone', $customer->phone ?? '')),
+                        address: @js(old('customer_address', $customer->address ?? '')),
+                        init() {
+                            if (!this.phone) this.phone = localStorage.getItem('checkout_phone') || '';
+                            if (!this.address) this.address = localStorage.getItem('checkout_address') || '';
+                            if (!this.name) this.name = localStorage.getItem('checkout_name') || '';
+                        },
+                        saveLocal() {
+                            localStorage.setItem('checkout_name', this.name || '');
+                            localStorage.setItem('checkout_phone', this.phone || '');
+                            localStorage.setItem('checkout_address', this.address || '');
+                        }
+                    }"
+                    @input="saveLocal()">
                     <h2 id="shipping-title" class="border-b border-[#efebe4] pb-3 font-storefront-heading text-xl text-[#1f1d1a]">Thông tin giao hàng</h2>
                     @php($inputClass = 'w-full rounded-md border border-[#ddd7cd] bg-white px-3 py-2.5 text-sm text-[#1f1d1a] placeholder:text-[#9c958b] focus:border-[#b89762] focus:ring-[#b89762]')
                     <div class="mt-4 flex flex-col gap-4">
                         <label class="flex flex-col gap-1.5 text-sm text-[#4a453e]">
                             Họ và tên <span class="sr-only">(bắt buộc)</span>
-                            <input name="customer_name" type="text" value="{{ old('customer_name', $customer->name) }}" autocomplete="name" maxlength="255" placeholder="Nhập họ và tên" required class="{{ $inputClass }}">
+                            <input name="customer_name" type="text" x-model="name" autocomplete="name" maxlength="255" placeholder="Nhập họ và tên" required class="{{ $inputClass }}">
                         </label>
                         <label class="flex flex-col gap-1.5 text-sm text-[#4a453e]">
                             Số điện thoại <span class="sr-only">(bắt buộc)</span>
-                            <input name="customer_phone" type="tel" value="{{ old('customer_phone') }}" autocomplete="tel" maxlength="21" placeholder="Nhập số điện thoại" required class="{{ $inputClass }}">
+                            <input name="customer_phone" type="tel" x-model="phone" autocomplete="tel" maxlength="21" placeholder="Nhập số điện thoại" required class="{{ $inputClass }}">
                         </label>
                         <label class="flex flex-col gap-1.5 text-sm text-[#4a453e]">
                             Địa chỉ nhận hàng <span class="sr-only">(bắt buộc)</span>
-                            <input name="customer_address" type="text" value="{{ old('customer_address') }}" autocomplete="street-address" maxlength="1000" placeholder="Số nhà, tên đường, phường/xã, tỉnh/thành" required class="{{ $inputClass }}">
+                            <input name="customer_address" type="text" x-model="address" autocomplete="street-address" maxlength="1000" placeholder="Số nhà, tên đường, phường/xã, tỉnh/thành" required class="{{ $inputClass }}">
                         </label>
                         <label class="flex flex-col gap-1.5 text-sm text-[#4a453e]">
                             Ghi chú (tùy chọn)
@@ -66,7 +82,11 @@
                     </div>
 
                     <div x-show="payment === 'bank_transfer'" x-cloak class="mt-4 overflow-hidden rounded-md border border-[#e8e3db] text-center">
-                        @if ($bankTransferQr)
+                        @php($vietQrUrl = \App\Models\Order::buildVietQrUrl((int) $subtotal))
+                        @if ($vietQrUrl)
+                            <img src="{{ $vietQrUrl }}" alt="Mã VietQR chuyển khoản" class="mx-auto w-full max-w-56 p-3">
+                            <p class="bg-[#f4f1ec] px-3 py-2 text-xs text-[#6e675e]">Quét mã VietQR để chuyển khoản. Mã đơn hàng sẽ được tạo ở bước tiếp theo để bạn ghi nội dung chuyển khoản.</p>
+                        @elseif ($bankTransferQr)
                             <img src="{{ asset($bankTransferQr) }}" alt="Mã QR chuyển khoản của cửa hàng" class="mx-auto w-full max-w-48 p-3">
                             <p class="bg-[#f4f1ec] px-3 py-2 text-xs text-[#6e675e]">Quét mã QR và chuyển đúng tổng tiền của đơn hàng.</p>
                         @else

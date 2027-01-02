@@ -59,7 +59,6 @@ class OrderService
         ));
     }
 
-
     public function placeOrder(User $user, array $data, ?Product $product = null): Order
     {
         return DB::transaction(function () use ($user, $data, $product): Order {
@@ -110,6 +109,11 @@ class OrderService
                 $item->decrement('stock', $line['quantity']);
             }
 
+            $user->update([
+                'phone' => $data['customer_phone'],
+                'address' => $data['customer_address'],
+            ]);
+
             if ($product === null) {
                 $user->cart()->firstOrFail()->items()->delete();
             }
@@ -118,11 +122,58 @@ class OrderService
         }, 3);
     }
 
-    //Lấy đơn hàng ở profile user
+    /**
+     * Hủy đơn và cộng lại tồn kho. Đơn đã hủy thì bỏ qua để không cộng kho hai lần.
+     *
+     * @param  array<string, mixed>  $attributes  Các trường khác cần lưu cùng lúc (ví dụ ghi chú admin).
+     */
+    public function cancel(Order $order, array $attributes = []): Order
+    {
+        DB::transaction(function () use ($order, $attributes): void {
+            $locked = Order::query()->lockForUpdate()->findOrFail($order->id);
+
+            if ($locked->status === OrderStatus::Cancelled->value) {
+                return;
+            }
+
+            // Cập nhật theo thứ tự product_id giống placeOrder() để tránh deadlock.
+            foreach ($locked->items()->whereNotNull('product_id')->orderBy('product_id')->get() as $item) {
+                Product::query()->whereKey($item->product_id)->increment('stock', $item->quantity);
+            }
+
+            $locked->update([
+                ...$attributes,
+                'status' => OrderStatus::Cancelled->value,
+                'cancelled_at' => now(),
+            ]);
+        }, 3);
+
+        return $order->refresh();
+    }
+
+    public function cancelByCustomer(User $user, string $orderCode, ?string $reason = null): Order
+    {
+        return DB::transaction(function () use ($user, $orderCode, $reason): Order {
+            $order = $user->orders()
+                ->where('order_code', $orderCode)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if (! $order->canBeCancelledByCustomer()) {
+                throw ValidationException::withMessages([
+                    'cancel' => 'Chỉ hủy được đơn đang chờ xử lý và chưa thanh toán. Vui lòng liên hệ cửa hàng.',
+                ]);
+            }
+
+            return $this->cancel($order, ['cancel_reason' => $reason]);
+        }, 3);
+    }
+
+    // Lấy đơn hàng ở profile user
     public function recentForUser(User $user, int $limit = 5): EloquentCollection
     {
         return $user->orders()
-            ->select(['id', 'order_code', 'status', 'total_amount', 'created_at'])
+            ->select(['id', 'order_code', 'status', 'payment_status', 'total_amount', 'created_at'])
             ->latest()
             ->limit($limit)
             ->get();

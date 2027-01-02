@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Enum\OrderStatus;
+use App\Enum\PaymentStatus;
 use App\Notifications\OrderConfirmed;
 use Database\Factories\OrderFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -38,10 +40,16 @@ class Order extends Model
     protected static function booted(): void
     {
         static::updated(function (Order $order): void {
-            if($order->wasChanged('status') && $order->status === 'confirmed') {
+            if ($order->wasChanged('status') && $order->status === 'confirmed') {
                 $order->user?->notify(new OrderConfirmed($order));
             }
         });
+    }
+
+    public function canBeCancelledByCustomer(): bool
+    {
+        return $this->status === OrderStatus::Pending->value
+            && $this->payment_status !== PaymentStatus::Paid->value;
     }
 
     public function user()
@@ -57,5 +65,29 @@ class Order extends Model
     public function getSubtotalAttribute(): int
     {
         return $this->items->sum('line_total');
+    }
+
+    public static function buildVietQrUrl(int $amount, string $addInfo = ''): ?string
+    {
+        $bankId = config('checkout.vietqr.bank_id');
+        $accountNo = config('checkout.vietqr.account_no');
+
+        if (blank($bankId) || blank($accountNo)) {
+            return null;
+        }
+
+        $template = config('checkout.vietqr.template', 'compact2');
+        $query = http_build_query(array_filter([
+            'amount' => $amount > 0 ? $amount : null,
+            'addInfo' => $addInfo !== '' ? $addInfo : null,
+            'accountName' => config('checkout.vietqr.account_name'),
+        ]));
+
+        return "https://img.vietqr.io/image/{$bankId}-{$accountNo}-{$template}.png".($query !== '' ? '?'.$query : '');
+    }
+
+    public function vietQrUrl(): ?string
+    {
+        return self::buildVietQrUrl((int) $this->total_amount, $this->order_code);
     }
 }

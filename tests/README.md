@@ -6,7 +6,7 @@
 | `tests/Feature` | Kiểm thử tích hợp | Dùng SQLite in-memory + `RefreshDatabase`: service có query, controller/route, auth, phân quyền, checkout. |
 | `tests/Support` | Helper | `BuildsStoreData` (tạo user/danh mục/sản phẩm/đơn), `MakesFormRequests`. |
 
-Admin (Filament) chưa được test và bị loại khỏi báo cáo coverage (`phpunit.xml`).
+Admin (Filament) có test cho quyền truy cập, quyền xóa, validation và hủy đơn (`tests/Feature/Filament`), nhưng bị loại khỏi báo cáo coverage (`phpunit.xml`).
 
 ## Chạy test
 

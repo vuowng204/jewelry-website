@@ -171,6 +171,14 @@
                         Đơn hàng gần đây
                     </h2>
 
+                    @if (session('status') === 'order-cancelled')
+                        <div class="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+                            Đã hủy đơn hàng.
+                        </div>
+                    @endif
+                    <x-input-error :messages="$errors->get('cancel')" class="mt-4" />
+                    <x-input-error :messages="$errors->get('cancel_reason')" class="mt-4" />
+
                     @if ($orders->isEmpty())
                         <div class="mt-6 border-t border-[#f0ece5] py-10 text-center">
                             <p class="text-sm text-[#756e65]">
@@ -192,9 +200,10 @@
                                         <th class="px-4 pb-3.5 font-medium">Ngày đặt hàng</th>
                                         <th class="px-4 pb-3.5 text-right font-medium">Trạng thái</th>
                                         <th class="pb-3.5 pl-4 text-right font-medium">Tổng tiền</th>
+                                        <th class="pb-3.5 pl-4 text-right font-medium">Thao tác</th>
                                     </tr>
                                 </thead>
-                                <tbody class="divide-y divide-[#f2eee7]">
+                                <tbody class="divide-y divide-[#f2eee7]" x-data="{ cancelling: null }">
                                     @php
                                         $statusBadgeClasses = [
                                             'warning' => 'bg-amber-100 text-amber-800',
@@ -214,7 +223,7 @@
                                         <tr class="transition hover:bg-[#faf9f7]">
                                             <td class="py-4 pr-4 font-medium text-[#1f1d1a]">
                                                 <a
-                                                    href="{{ route('checkout.complete', $order->order_code) }}"
+                                                    href="{{ route('orders.show', $order->order_code) }}"
                                                     class="transition hover:text-[#b89762]"
                                                 >
                                                     #{{ $order->order_code }}
@@ -231,7 +240,48 @@
                                             <td class="py-4 pl-4 text-right font-medium text-[#9e7d47]">
                                                 {{ number_format((float) $order->total_amount, 0, ',', '.') }}đ
                                             </td>
+                                            <td class="py-4 pl-4 text-right">
+                                                <div class="inline-flex items-center gap-3">
+                                                    <a href="{{ route('orders.show', $order->order_code) }}" class="text-xs font-medium text-[#1f1d1a] underline underline-offset-4 hover:text-[#b89762]">
+                                                        Chi tiết
+                                                    </a>
+                                                    @if ($order->canBeCancelledByCustomer())
+                                                        <button
+                                                            type="button"
+                                                            @click="cancelling = cancelling === {{ $order->id }} ? null : {{ $order->id }}"
+                                                            class="text-xs font-medium text-rose-700 underline underline-offset-4"
+                                                        >
+                                                            Hủy đơn
+                                                        </button>
+                                                    @endif
+                                                </div>
+                                            </td>
                                         </tr>
+                                        @if ($order->canBeCancelledByCustomer())
+                                            <tr x-show="cancelling === {{ $order->id }}" x-cloak>
+                                                <td colspan="5" class="py-4">
+                                                    <form method="POST" action="{{ route('orders.cancel', $order->order_code) }}" class="flex flex-col gap-3">
+                                                        @csrf
+                                                        @method('PATCH')
+                                                        <label for="cancel-reason-{{ $order->id }}" class="text-sm text-[#6e675e]">
+                                                            Lý do hủy (không bắt buộc)
+                                                        </label>
+                                                        <input
+                                                            type="text"
+                                                            id="cancel-reason-{{ $order->id }}"
+                                                            name="cancel_reason"
+                                                            maxlength="255"
+                                                            class="w-full rounded-md border border-[#ddd7cd] bg-white px-3 py-2 text-sm text-[#1f1d1a] focus:border-[#b89762] focus:outline-none focus:ring-1 focus:ring-[#b89762]"
+                                                        >
+                                                        <div>
+                                                            <button type="submit" class="bg-[#23201d] px-5 py-2.5 text-xs font-medium uppercase tracking-[0.12em] text-[#faf9f7] transition hover:bg-[#b89762]">
+                                                                Xác nhận hủy
+                                                            </button>
+                                                        </div>
+                                                    </form>
+                                                </td>
+                                            </tr>
+                                        @endif
                                     @endforeach
                                 </tbody>
                             </table>

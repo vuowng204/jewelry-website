@@ -24,7 +24,7 @@ class ProductService
         'price_desc' => 'Giá: Cao đến thấp',
     ];
 
-    private const EFFECTIVE_PRICE_SQL = 'CASE WHEN sale_price IS NOT NULL AND sale_price > 0 AND sale_price < price THEN sale_price ELSE price END';
+    private const EFFECTIVE_PRICE_SQL = 'CASE WHEN sale_price > 0 AND sale_price < price THEN sale_price ELSE price END';
 
     public function list(
         array $filters,
@@ -45,8 +45,6 @@ class ProductService
                 'stock',
                 'material',
                 'thumbnail',
-                'is_featured',
-                'created_at',
             ])
             ->active()
             ->whereIn('category_id', $activeCategories->pluck('id'))
@@ -70,7 +68,7 @@ class ProductService
                             $subQuery->whereRaw("({$effectivePriceSql}) >= ? AND ({$effectivePriceSql}) <= ?", [$range['min'], $range['max']]);
                         } elseif ($range['max'] !== null) {
                             $subQuery->whereRaw("({$effectivePriceSql}) < ?", [$range['max']]);
-                        } elseif ($range['min'] !== null) {
+                        } else {
                             $subQuery->whereRaw("({$effectivePriceSql}) > ?", [$range['min']]);
                         }
                     });
@@ -139,7 +137,6 @@ class ProductService
         return Product::query()
             ->active()
             ->whereIn('category_id', $activeCategories->pluck('id'))
-            ->whereNotNull('material')
             ->where('material', '!=', '')
             ->distinct()
             ->orderBy('material')

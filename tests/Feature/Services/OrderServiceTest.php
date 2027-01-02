@@ -227,6 +227,54 @@ class OrderServiceTest extends TestCase
         ]);
     }
 
+    // ---- cancel ----------------------------------------------------------------
+
+    public function test_cancel_returns_stock_once_and_records_the_time(): void
+    {
+        $user = $this->makeUser();
+        $ring = $this->makeProduct(attributes: ['stock' => 10]);
+        $chain = $this->makeProduct(attributes: ['stock' => 5]);
+        $this->addToCart($user, $ring, 3);
+        $this->addToCart($user, $chain, 1);
+        $order = $this->orders->placeOrder($user, $this->checkoutData($user));
+        $this->assertSame([7, 4], [$ring->refresh()->stock, $chain->refresh()->stock]);
+
+        $stale = Order::query()->findOrFail($order->id);
+        $this->orders->cancel($order, ['admin_note' => 'Khách đổi ý']);
+        $this->orders->cancel($stale);
+
+        $this->assertSame([10, 5], [$ring->refresh()->stock, $chain->refresh()->stock]);
+        $this->assertSame(OrderStatus::Cancelled->value, $order->status);
+        $this->assertSame('Khách đổi ý', $order->admin_note);
+        $this->assertNotNull($order->cancelled_at);
+    }
+
+    public function test_cancel_skips_items_whose_product_was_deleted(): void
+    {
+        $user = $this->makeUser();
+        $product = $this->makeProduct();
+        $order = $this->orders->placeOrder($user, $this->checkoutData($user, $product), $product);
+        $product->delete();
+
+        $this->assertSame(OrderStatus::Cancelled->value, $this->orders->cancel($order)->status);
+    }
+
+    public function test_cancel_rolls_stock_back_when_saving_the_order_fails(): void
+    {
+        $user = $this->makeUser();
+        $product = $this->makeProduct(attributes: ['stock' => 10]);
+        $order = $this->orders->placeOrder($user, $this->checkoutData($user, $product), $product);
+        Order::updating(fn () => throw new \RuntimeException('save failed'));
+
+        try {
+            $this->orders->cancel($order);
+            $this->fail('Expected the save to fail.');
+        } catch (\RuntimeException) {
+            $this->assertSame(9, $product->refresh()->stock);
+            $this->assertSame(OrderStatus::Pending->value, $order->refresh()->status);
+        }
+    }
+
     // ---- profile helpers -------------------------------------------------------
 
     public function test_recent_for_user_returns_newest_first_limited_and_only_selected_columns(): void
